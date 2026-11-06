@@ -61,12 +61,29 @@ python app/ehabitat.py
 
 In an environment created before the app existed, add the window with `pip install pywebview`.
 
-### Installing again or updating
+### Updates
 
-If the environment already exists and is complete, the installer only creates the shortcut again. To install it again
-(e.g. after a change of `environment.yml`), delete the folder `env` of `~/eHabitat` (or `%USERPROFILE%\eHabitat`) and
-open the installer again. The package `monitoreo` is updated by itself to its last version of GitHub on every download
-(or with **Update MonitorEO**).
+The app updates itself from this GitHub repository **every time it opens**: before showing its window it compares its
+copy with the last commit of its branch (`master` unless the copy says otherwise) and, if there is a newer one, updates
+the copy and opens the new version (a few seconds; without internet it opens the version it has).
+
+- A copy **without git** (downloaded by the installer or as a zip from GitHub) gets the files of the new commit. The
+  files of the repository that you changed since they were installed (e.g. `segm_optim/config.py` or
+  `segm_optim/gee_vars.yaml`) are kept, and so is everything that is not part of the repository: `inVars`, the study
+  area in `segm_optim/pa`, the results, the GRASS database... What was installed is recorded in
+  `.ehabitat_version.json`. A commit without the app or older than the copy is never applied.
+- A **git clone** is updated with `git pull --ff-only` of the branch it tracks. Git never overwrites local changes:
+  when the clone has commits of its own, or changes in files that the new commits also change, the app leaves it as it
+  is and says so (update it yourself with `git pull`).
+- When `environment.yml` changed, the app also updates its conda environment in the background (`micromamba install`
+  and the missing pip packages) and then asks to restart.
+
+**Check for updates** (bottom left) does the same while the app is open, and **Restart now** opens the new version.
+Untick **auto** to stop the updates when the app opens (or set `EHAB_NO_UPDATE=1`). The package `monitoreo` is also
+updated by itself to its last version of GitHub on every download from MonitorEO (or with **Update MonitorEO**).
+
+To install the environment again from scratch, delete the folder `env` of `~/eHabitat` (or `%USERPROFILE%\eHabitat`)
+and open the installer again; if the environment exists and is complete, the installer only creates the shortcut.
 
 ## Using the app
 
