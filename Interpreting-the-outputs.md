@@ -1,0 +1,418 @@
+The examples below come from the Guajares dataset (one study area, ID 1, a
+burned area of 2022, with 7 variables at 10 m: maximum and minimum NDVI, NDWI,
+slope, mean annual temperature, annual precipitation and TWI), run with
+`PA_BUFFER = 5000` (5 km), `SMALL_SEGM_RADIUS = 10`, `SIMIL = 3` and
+`STAT_AGG = 'mean'`, with the original methods to choose the threshold and to
+classify the segments (`THRESHOLD_METHOD = 'crossing'`, `CLASS_METHOD =
+'ward'`). The figures are those of that run (of the cut `p50` unless said
+otherwise), reduced in size; they are in `docs/img`. The paths
+below are relative to the folder of the scenario,
+`results/<STUDY_AREA>/<SCENARIO>`.
+
+## Where the results are
+
+```
+results/<STUDY_AREA>/<SCENARIO>/
+├── processing_metadata.txt              options used for the run
+├── overall_optim_thresholds.csv         selected threshold of every ID
+├── <id>_moran_var_mean.png              threshold selection plot
+├── <id>_optim_thresholds.csv            Moran's I, variance and score of every threshold
+├── r2_<id>_hfts.png                     variance explained by the HFTs, by number of HFTs
+├── r2_<id>_hfts.csv                     its values, for every threshold and number of HFTs
+├── r2_<id>_cuts.csv                     variance explained by the HFTs of each cut
+├── cor_<id>_vars.png                    correlation between the variables
+├── cor_<id>_vars.csv                    its values
+├── hft_tree_<id>_<k>.png                tree of the HFTs of the five cuts (SIMIL = 3)
+├── hft_tree_<id>_<k>.csv                HFT of every cut that contains each HFT of p10
+└── p10/ p25/ p50/ p75/ p90/             one folder per cut of the tree (SIMIL = 3; otherwise
+    │                                    these files are directly in <SCENARIO>/;
+    │                                    <cut>_optim in the file names of the suggested cut)
+    ├── park_segm_<id>_<k>_<cut>_class.shp    HFT polygons (with .dbf, .shx, .prj)
+    ├── map_<id>_<k>_<cut>_segms_hclust.png   HFT map
+    ├── hclust_<id>_<k>_<cut>_segms_mean.png  classification tree
+    ├── radarplot_<id>_<k>_<cut>_segms_mean.png  relative profile of the HFTs
+    ├── boxplot_<id>_<k>_<cut>_hft_pixels.png    pixel values of each variable by HFT
+    ├── heatmap_<id>_<k>_<cut>_hft_profiles.png  median of each variable by HFT
+    └── pca_biplot_<id>_<k>_<cut>_hft.png        PCA of the pixels with the HFTs
+```
+
+Next to it, `results/<STUDY_AREA>` holds the folders of the other scenarios
+and `<SCENARIO>_previous`, with the run of the scenario before the last one.
+
+In the file names `<id>` is the area ID, `<k>` the index of the selected
+threshold (`6` is threshold 0.6) and `<cut>` the cut of the tree (`p10`,
+`p25`, `p50`, `p75` or `p90`; only with `SIMIL = 3`), followed by `_optim` in
+the suggested cut (e.g. `map_1_5_p25_optim_segms_hclust.png` and
+`park_segm_1_5_p25_optim_class.shp`). All the figures have the same title
+(study area) and subtitle (ID, threshold, cut and number of HFTs), and all
+use the same colour for each HFT.
+
+**HFT numbers and colours.** The HFT numbers are labels with no meaning of
+their own, and the same number in two cuts is usually a different HFT. With
+`SIMIL = 3` the **colours** are what links the cuts (and
+[`hft_tree_<id>_<k>.png`](#tree-of-the-hfts-of-the-cuts-hft_tree_id_kpng)
+draws the links): every HFT of the
+broadest cut (`p90`) gets a part of the colour circle (a family of hues), and
+the HFTs of the finer cuts inside it share out that part, so they have hues
+of the same family; neighbouring HFTs of a family also alternate between a
+darker and a lighter colour. An HFT that does not change from one cut to the
+next keeps its colour. In the example, the HFT of `p90` coloured blue covers
+the cool hues (teal, blue, violet and pink), and the olive one the warm hues
+(ochres, browns and greens), in all the cuts. All the legends follow the
+order of the tree, so the HFTs of a family are together. Up to about 10 HFTs
+the neighbouring colours of the legend can be told apart also with colour
+blindness; with many more HFTs (e.g. `p10`) some neighbours look alike, and
+the number of the HFT of every polygon is in its shapefile. The example maps
+below come from a run with the original methods, only the cuts `p25`, `p50`
+and `p75` and the previous colours (shades of the Set1 colours): `p75` has 3
+HFTs (red, blue and green); `p50` splits the red one into four shades of red
+and keeps the green and the blue ones (6 HFTs), and `p25` has 17 HFTs.
+
+<p>
+<img src="images/map_p75.png" width="32%" alt="HFT map of the cut p75 (3 HFTs)">
+<img src="images/map_p50.png" width="32%" alt="HFT map of the cut p50 (6 HFTs)">
+<img src="images/map_p25.png" width="32%" alt="HFT map of the cut p25 (17 HFTs)">
+</p>
+
+*HFT maps of the cuts `p75`, `p50` and `p25` (from broad to detailed): the
+shades of each colour are the HFTs of the finer cuts inside an HFT of `p75`.*
+
+## Threshold selection plot (`<id>_moran_var_mean.png`)
+
+<img src="images/threshold_selection.png" width="460" alt="Rescaled Moran's I, variance and score of the F method for the nine thresholds, with the threshold 0.5 selected">
+
+*This figure and the next one come from a run with `PA_BUFFER = 500` and the
+default options (`THRESHOLD_METHOD = 'f'`, `CLASS_METHOD = 'ward_area'`); the
+other figures of this section, from the run with `PA_BUFFER = 5000` and the
+original methods (threshold 0.6).*
+
+- **x axis**: threshold index `k` (1 to 9 for thresholds 0.1 to 0.9).
+- **Black (M.I)**: Moran's I of the segment means, rescaled to 0-1 over the
+  thresholds and averaged over the variables. High values: neighbouring
+  segments are alike (the area is split more than needed).
+- **Green (Var)**: area-weighted variance inside the segments, rescaled to 0-1
+  and inverted, averaged over the variables. 1: the most homogeneous segments
+  (lowest threshold), 0: the most heterogeneous ones (highest threshold).
+- **Blue (Score)**: the score of `THRESHOLD_METHOD` for each threshold,
+  rescaled so that the best one is 1 (not drawn with `'crossing'` or a fixed
+  threshold).
+- **Red points** (only with `'crossing'` and `'crossing_first'`): crossings of
+  the black and green curves.
+- **Dashed line**: the selected threshold. The subtitle names the method.
+
+Low thresholds give many small, homogeneous segments (green near 1) that are
+similar to their neighbours (black high). As the threshold grows, the segments
+merge and become more heterogeneous (green goes down), while neighbouring
+segments become more different (black goes down) until they are so large
+that Moran's I grows again. The methods look for the best balance between
+both (see [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold)). In the example, `'f'`
+selects 0.5 (144 segments): Moran's I has dropped to almost its lowest value
+and the segments are still fairly homogeneous. At 0.9 (39 segments) Moran's I rises again, partly
+because 23 of the segments have no neighbour (`MORAN_NEIGHBOURS`).
+
+Check that the blue curve has a clear maximum. When two thresholds score
+almost the same (0.4 and 0.5 here), either is defensible: compare them in the
+next figure and look at their segmentations (`shp/park_segm_<id>_<k>.shp`) in
+QGIS. To use another threshold, change `THRESHOLD_METHOD` (e.g. to `0.4`)
+and run `python3 run_hft.py`.
+
+## Threshold tables (`<id>_optim_thresholds.csv`, `overall_optim_thresholds.csv`)
+
+- `<id>_optim_thresholds.csv` (a copy of `csv/<id>_threshold.csv`): one row
+  per threshold with `threshold` (index `k`), `segments`, `isolated`
+  (segments without neighbours for Moran's I), `moran` (mean of `|I|` over
+  the variables), `var_rel` (variance inside the segments over the total
+  variance of the pixels, mean over the variables), `moran_norm` and
+  `var_norm` (the black and green curves), `score` (score of the method; `NA`
+  with `'crossing'` or a fixed threshold) and `selected` (1 for the threshold
+  used).
+- `overall_optim_thresholds.csv`: one row per ID with the threshold used (e.g.
+  `1 0.5`). The HFTs are the segments of this threshold.
+
+## Correlation between the variables (`cor_<id>_vars.png`)
+
+<img src="images/cor_vars.png" width="560" alt="Lower triangle of the correlations between the seven variables, with the three vegetation indices strongly correlated">
+
+The Pearson correlation `r` between every pair of variables, in the pixels of
+the segments of the selected threshold and in the order of `ENV_VARS`: red
+for positive, blue for negative, and in bold when `|r| >= 0.7`.
+
+Look at it before reading the HFTs. The classification gives every variable
+the same weight (in units of its standard deviation), so variables that are
+strongly correlated repeat the same gradient, which then counts more than
+once. In the example the three vegetation indices (NDVImax, NDVImin and NDWI,
+`r` = 0.73 to 0.88) make vegetation count about three times, and temperature
+and precipitation (`r` = -0.65) partly repeat the climate gradient. If that is
+not wanted, leave out the variables that repeat another one, or keep one per
+group, and compare the HFTs with those of all the variables (e.g. in a
+subfolder of `inVars` with `INVARS_FOLDER`). `cor_<id>_vars.csv` has the
+whole matrix.
+
+## Variance explained by the HFTs (`r2_<id>_hfts.png`)
+
+<img src="images/r2_hfts.png" width="640" alt="R2 of the HFTs against their number for the nine thresholds, with the cuts p10 to p90 of the threshold 0.5">
+
+How much of the variation of the variables in the area the HFTs capture. For
+each variable, R² is the part of the variance of its pixel values that lies
+between the HFTs (the eta² of an analysis of variance with the HFT as factor,
+the same eta2 as in the heatmap); the figure shows its mean over the
+variables. 0: the HFTs do not differ at all; 1: every HFT is uniform.
+
+- **Each line is a threshold**: its segments classified into 2, 3, ... HFTs
+  with `CLASS_METHOD` (as in [A6](How-the-HFT-model-works#a6-classification-of-the-segments-into-hfts)).
+  Light blue: fine thresholds; dark blue: coarse ones; thick orange: the
+  selected threshold.
+- **Orange points**: the HFTs of the cuts of the selected threshold (`p10`,
+  `p25`, `p50`, `p75` and `p90` with `SIMIL = 3`), with their number and R².
+- **Legend**: number of segments of each threshold and R² of the segments
+  themselves, the most the HFTs of that threshold could reach.
+- **Dashed line**: the bend of the selected curve, and **(suggested)** next to
+  the cut whose number of HFTs is closest to it.
+
+R² always grows with the number of HFTs, so compare the thresholds at the
+same number of HFTs (vertically). A curve below the others means that the
+segments of that threshold mix different conditions and give worse HFTs. In
+the example the thresholds 0.1 to 0.5 give about the same R² up to about 8
+HFTs, the finest ones gain a little with more HFTs, and 0.6 to 0.9 give
+clearly less.
+
+**Suggested cut.** Along the selected curve, the number of HFTs where it bends
+is the one beyond which each additional HFT adds little explained variance:
+fewer HFTs lose much information, more HFTs make the classification more
+complex for little gain. It is found with the Kneedle method (Satopää et al.,
+2011) on the curve from 2 to 30 HFTs, as the point furthest above the straight
+line between its ends once both axes are rescaled to 0-1:
+
+```math
+k^{*} = \arg\max_k \left( \frac{R^2_k - R^2_{2}}{R^2_{30} - R^2_{2}} - \frac{k - 2}{30 - 2} \right)
+```
+
+and the suggested cut is the one whose number of HFTs is closest to `k*` (in
+logarithmic scale; with a tie, the one with fewer HFTs). Its files carry
+`_optim` after the name of the cut (e.g. `p25/map_1_5_p25_optim_segms_hclust.png`),
+the subtitle of its figures says "suggested", and it is printed, added to
+`processing_metadata.txt` and marked in `r2_<id>_cuts.csv` (`suggested`).
+In the example the curve bends at 9 HFTs and `p25` (9 HFTs) is suggested: it
+keeps 75 % of the variance explained by the segments, against 51 % for `p50`
+(3 HFTs) and 91 % for `p10` (29 HFTs). It is a suggestion: if you need broader
+or more detailed HFTs, use another cut.
+
+The values are modest (0.38 for the 9 HFTs of `p25`) because some variables
+vary mostly between neighbouring pixels: in `r2_<id>_cuts.csv` the R² of
+`p25` is 0.75 and 0.74 for temperature and precipitation, 0.28 to 0.38 for
+the vegetation and water indices, and 0.11 and 0.02 for slope and TWI.
+
+- `r2_<id>_hfts.csv`: one row per threshold and number of HFTs, with
+  `threshold`, `segments`, `r2_segments`, `hfts`, `r2` (mean) and the R² of
+  every variable.
+- `r2_<id>_cuts.csv`: one row per cut of the selected threshold, with `cut`,
+  `hfts`, `r2`, `r2_share` (its R² over the R² of the segments: the part of
+  the information of the segments that the HFTs keep), `suggested` (1 for the
+  suggested cut) and the R² of every variable.
+
+They are computed from the pixel values of `../inVars` (skipped if the files
+are not there), so they are exact with `STAT_AGG = 'mean'` and `'median'`
+(see [A7](How-the-HFT-model-works#a7-how-the-figures-are-computed)).
+
+## Run metadata (`processing_metadata.txt`)
+
+Date, study area, IDs processed, every option of `config.py`, the option
+`upper` of `moranvar_plots.R` and, at the end, the suggested cut of every ID.
+Keep it with the results to know how they were produced.
+
+## Classification tree (`hclust_<id>_<k>_<cut>_segms_mean.png`)
+
+<img src="images/hclust_p50.png" width="420" alt="Ward dendrogram of the 104 segments with the 6 HFTs of the cut p50">
+
+The dendrogram of the Ward classification of the segments of the selected
+threshold (`CLASS_METHOD`, named under the plot). Each leaf is a segment
+(numbered by its row in `csv/park_<id>_hri_results<k>.csv`), and the height
+at which two branches join measures how different they are; with
+`'ward_area'` it grows with the size of the groups, so the last joins are
+much higher. The red boxes are the HFTs of this cut (with
+`'ward_area_kmeans'`, before some segments move to the HFT of nearest mean).
+With `SIMIL = 3` the tree is the same in the five folders and only the boxes
+change: `p90` cuts it near the top (few broad HFTs), `p10` near the bottom
+(many detailed HFTs).
+
+The number under the plot is the **cophenetic correlation** between the
+distances of the tree and the original distances between segments (their
+Euclidean distances in the variables used to classify them): the closer
+to 1, the better the tree keeps them. Ward trees usually give moderate values
+(0.49 in the example), since they favour compact groups over keeping every
+distance.
+
+Use it to choose the cut: long branches just above a cut mean clearly
+separated HFTs; HFTs that join just above the cut are similar and could be
+taken together.
+
+## Tree of the HFTs of the cuts (`hft_tree_<id>_<k>.png`)
+
+<img src="images/hft_tree.png" width="720" alt="Tree of the HFTs of the cuts p90 to p10: 2, 2, 3, 9 and 29 HFTs joined by the area they share">
+
+With `SIMIL = 3`, the HFTs of the five cuts in one figure, from the broadest
+(`p90`, top) to the most detailed (`p10`, bottom), to see which HFTs of a cut
+belong to the same HFT in the broader cuts and into which HFTs each one
+splits in the more detailed ones. Each circle is an HFT, with its number and
+colour in the maps of its cut and a size that grows with its area; each line
+joins an HFT with the HFTs of the next cut that share segments with it,
+wider the more area they share. The HFTs of `p10` are in the order of the
+dendrogram, and every other HFT is centred over those it splits into. On the
+left, the number of HFTs and the R² of each cut; the suggested cut is shaded
+in orange.
+
+A vertical line means that the HFT does not change from one cut to the next.
+To know how alike two HFTs are, follow their lines up to the first cut where
+they join: the higher, the more different they are. In the example `p90` and
+`p75` have the same 2 HFTs; `p50` splits HFT 1 into HFTs 2 and 1 and keeps
+HFT 2 as HFT 3; in the suggested cut `p25`, HFTs 5 and 2 come from HFT 2 of
+`p50`, so they are closer to each other than to HFT 3, which only joins them
+in `p75`, and closer still than to HFTs 4, 9, 8 and 7, which are apart even
+in `p90`.
+
+With `CLASS_METHOD = 'ward_area_kmeans'` the cuts are not exactly nested: an
+HFT can take segments from several HFTs of the cut above, and the opacity of
+each line is the part of the area of the lower HFT that comes from the upper
+one (legend on the right).
+
+`hft_tree_<id>_<k>.csv` has one row per HFT of `p10`, in the order of the
+tree, with the HFT that contains it in every cut (columns `p90` to `p10`), its
+number of `segments`, its area (`ha`) and its share of the area (`pct`); with
+`'ward_area_kmeans'`, one row per combination of HFTs of the cuts. Use it as
+a key to go from the detailed HFTs to the broader ones, e.g. to group in QGIS
+the HFTs (`hclst_m`) of `park_segm_<id>_<k>_p10_class.shp` into those of
+`p25`. A cut with a single HFT is drawn as one grey circle.
+
+## HFT map (`map_<id>_<k>_<cut>_segms_hclust.png`)
+
+![HFT map of the cut p50](images/map_p50.png)
+
+The segments coloured by HFT, with the outline of the study area in black and
+the borders of the segments in thin grey. White areas inside the map are
+pixels without data in the first variable (e.g. water, urban areas, crops), or
+outside the variables. The map covers the bounding box of the ID grown by
+`PA_BUFFER`. A segment can be made of several close patches (fragments
+merged with `SMALL_SEGM_RADIUS`).
+
+## HFT polygons (`park_segm_<id>_<k>_<cut>_class.shp`)
+
+The same map as a shapefile, in the CRS of the variables, with one feature per
+segment and these fields:
+
+| Field | Content |
+|---|---|
+| `hclst_m` | HFT of the segment in this cut. |
+| `segm_id` | Segment ID: area ID, threshold index and a 5-digit segment number (`1600001`: area 1, threshold 0.6, segment 1). |
+| `cat`, `label` | Segment number and (empty) label of the GRASS vector. |
+| `cat_pa`, `wdpaid` | Area ID. |
+| one field per variable | Relative profile of the HFT (the values of the radar plot, 0-1). The names are shortened to 10 characters by the shapefile format, in the order of `ENV_VARS` (e.g. `G_1_NDV`). When the variable names only differ at the end and the shortened names would not fit, they are `V1_`, `V2_`... followed by the start of the part of the name that differs (e.g. `V1_Clay`). |
+
+To use it in QGIS: *Symbology → Categorized* on `hclst_m`. The area of each
+HFT is in the legend of the boxplots and the rows of the heatmap (or with the
+field calculator, `$area / 10000` for hectares, and *Statistics by
+categories*). The shapefile can be used to stratify field sampling by HFT, to
+report the habitat composition of the study area, or to compare the HFTs with
+other maps (vegetation, land cover, fire severity, ...).
+
+## Radar plot (`radarplot_<id>_<k>_<cut>_segms_mean.png`)
+
+![Radar plot of the 6 HFTs of the cut p50](images/radar_p50.png)
+
+One line per HFT and one axis per variable. The value of an HFT on an axis is
+the mean of the segment means (or medians with `STAT_AGG = 'median'`) of its
+segments, rescaled between the HFTs: **0 is the HFT with the lowest value of
+that variable and 1 the HFT with the highest**. It shows at a glance which
+variables set each HFT apart. In the example the green HFT (6) has the
+highest NDVI and NDWI, the blue one (2) and HFT 4 the highest temperature,
+and the dark red ones (3 and 1) the highest precipitation.
+
+The scale is relative and is stretched from 0 to 1 even when the HFTs hardly
+differ in a variable: in the example slope and TWI show a wide spread on the
+radar but explain little of the differences between HFTs (eta2 of 0.03 and
+0.01 in the heatmap). Check the boxplots or the heatmap before interpreting
+an axis.
+
+## Boxplots of the pixel values (`boxplot_<id>_<k>_<cut>_hft_pixels.png`)
+
+![Boxplots of the pixel values of each variable by HFT](images/boxplot_p50.png)
+
+One panel per variable, in its original units and with its own scale, and one
+box per HFT made of all its pixels (read from `../inVars`): the line is the
+median, the box goes from the first to the third quartile and the whiskers to
+1.5 times the interquartile range (extreme pixels are not drawn). The legend
+gives the area of each HFT in hectares and in % of the classified area.
+
+Boxes that do not overlap mean that the variable separates those HFTs; boxes
+at the same height mean that it does not. Use them to describe the HFTs in
+real units: in the example HFTs 2 and 4 are the warmest (medians of 17.1 and
+17.0 °C) and among the driest (521 and 529 mm), while slope varies much more
+inside each HFT than between them.
+
+## Heatmap of the HFT profiles (`heatmap_<id>_<k>_<cut>_hft_profiles.png`)
+
+![Heatmap of the median of each variable by HFT](images/heatmap_p50.png)
+
+A table with one row per HFT (in the order of the tree, with its colour and
+area on the left) and one column per variable:
+
+- **the number** in each cell is the median of the pixels of the HFT, in the
+  original units of the variable;
+- **the colour** is how far that median is from the mean of the classified
+  area, in standard deviations: `z = (median - mean) / sd`. Red: above the
+  mean, blue: below, white: close to it;
+- **eta2**, under each variable name, is the share of the variance of the
+  variable (over all the pixels) explained by the HFTs, from 0 (the HFTs do
+  not differ in it) to 1 (all of its variation is between HFTs). The columns
+  are ordered from the highest to the lowest eta2.
+
+This is the best plot to **name the HFTs**: read each row from left to right,
+keeping in mind that the variables on the left matter most. In the example
+temperature (eta2 = 0.38) and the vegetation indices (0.18 to 0.25) separate
+the HFTs, while slope (0.03) and TWI (0.01) hardly do; HFT 6 (16.4 % of the
+area) is greener and wetter than the mean (NDVI max 0.78, NDWI 0.136) and HFT
+4 (14.8 %) warmer and drier (17.0 °C, 529 mm).
+
+## PCA biplot of the HFTs (`pca_biplot_<id>_<k>_<cut>_hft.png`)
+
+![PCA biplot of the pixels with the HFT centroids](images/pca_biplot_p50.png)
+
+A principal component analysis of the standardised pixel values of all the
+classified pixels, in two panels: PC1-PC2 and PC1-PC3. The percentage of the
+variance explained by each component is in the panel titles (39.0, 23.4 and
+18.9 % in the example).
+
+- **Circles**: the centroid of the pixels of each HFT, sized by its area.
+- **Ellipses** (with 10 HFTs or fewer): the region that holds about half of
+  the pixels of each HFT. Their overlap shows how much the HFTs mix at the
+  pixel level; HFTs are made of segments, so some overlap is expected.
+- **Arrows**: the variables. Their direction is that of the increase of the
+  variable and their length its correlation with the components; arrows
+  pointing the same way are correlated variables. An HFT lying in the
+  direction of an arrow has high values of that variable. A long arrow means
+  that the variable is well represented in that plane, not that it separates
+  the HFTs: that is its eta2 in the heatmap.
+
+In the example the three vegetation indices point together along PC1 (they
+carry the same information), with the green HFT on their side, and
+temperature points towards HFTs 4 and 2.
+
+## Putting it together
+
+A practical order to read the results of one ID:
+
+1. `<id>_moran_var_mean.png`: is the selected threshold sensible? Look at the
+   segmentation of that threshold (`shp/park_segm_<id>_<k>.shp`) in QGIS.
+2. `r2_<id>_hfts.png`: do the HFTs of the selected threshold capture as much
+   of the variance as those of other thresholds with the same number of HFTs?
+3. `hclust_...png`, `hft_tree_<id>_<k>.png` and the maps of the five cuts:
+   which level of detail suits
+   your purpose (`p90` and `p75` broad, `p50` intermediate, `p25` and `p10`
+   detailed)? The suggested cut, the R² of each cut and where the curve
+   bends help to decide.
+4. For the chosen cut, the heatmap and the boxplots: name each HFT by the
+   variables that set it apart (high eta2, colours far from white), keeping in
+   mind which variables repeat the same gradient (`cor_<id>_vars.png`).
+5. The PCA biplot: are the HFTs distinct, or do some of them
+   overlap so much that they could be merged (a coarser cut)?
+6. Use `park_segm_<id>_<k>_<cut>_class.shp` for the maps and analyses that
+   follow.
