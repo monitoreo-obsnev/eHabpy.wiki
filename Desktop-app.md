@@ -16,7 +16,7 @@ The installer creates, without administrator rights, the whole conda environment
 GIS, R and its packages, Google Earth Engine, the package `monitoreo` of GitHub and pywebview, from the
 `environment.yml` of the repository) with [micromamba](https://mamba.readthedocs.io), without installing Anaconda. It
 downloads about 0.6 GB and takes about 2.5 GB on disk, only the first time. Then it puts a shortcut **eHabitat+** on
-the Desktop that opens the app.
+the Desktop that opens the app. There are installers for macOS, Windows and Ubuntu (Linux).
 
 ### macOS
 
@@ -49,6 +49,29 @@ opens the app showing its messages (useful if the window does not open) and, wit
 > GRASS GIS is on conda-forge for Windows since GRASS 8.5 (2026), so the environment is native, without WSL. The
 > installation on Windows has not been tested as much as on macOS and Linux: if a step fails, the tested alternative
 > is WSL2 (see [Installation](Installation#windows-wsl2-setup)).
+
+### Ubuntu (Linux)
+
+For Ubuntu LTS (22.04, 24.04) and other Linux distributions on x86_64 (GRASS GIS of conda-forge is not built for ARM
+Linux). It needs neither `sudo` nor `apt`: the window of the app uses Qt WebEngine, installed inside the environment.
+
+- From a copy of the repository, in a terminal:
+
+  ```
+  bash app/installer/linux/install.sh
+  ```
+
+- Or, without downloading anything first (it downloads the code to `~/eHabitat/eHabpy`):
+
+  ```
+  bash -c "$(wget -qO- https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/linux/install.sh)"
+  ```
+
+It installs in `~/eHabitat` (about 1 GB to download and 4 GB on disk) and adds **eHabitat+** to the applications menu
+and to the Desktop. It can also be opened with `~/eHabitat/ehabitat.sh` (with `--browser`, in the web browser), and its
+messages go to `~/eHabitat/ehabitat.log`. If the window cannot open, the app opens the same interface in the web
+browser. To uninstall it: `rm -rf ~/eHabitat ~/.local/share/applications/ehabitat.desktop` (and the launcher of the
+Desktop).
 
 ### With a conda environment of your own
 
@@ -92,9 +115,11 @@ the study area in `segm_optim/pa`, the options in `segm_optim/config.py` and the
 
 ### 1. Input variables
 
-- **Study area**: the vector file (GeoPackage, shapefile or GeoJSON), its layer and the ID column (an integer column;
-  `cat` = one ID per polygon), and the IDs to process (`palist.csv`). When applied, the app copies it to
-  `segm_optim/pa`.
+- **Study areas**: the vector file (GeoPackage, shapefile or GeoJSON), its layer, the ID column (an integer column;
+  `cat` = one ID per polygon) and, optionally, the column with their names (found by itself when it is called name,
+  nombre, SITE_NAME...). Each ID is a study area, mapped on its own (one or several polygons with the same ID, e.g.
+  the protected areas of a region). When applied, the app copies the file to `segm_optim/pa`; which of its study areas
+  are processed is chosen in **HFT mapping**.
 - **Set of variables**: a subfolder of `inVars` (`INVARS_FOLDER`). Its GeoTIFFs are the variables of the **plot
   scale** (the study area, with the fine pixel size at which the HFTs are mapped) and those of its subfolder
   `ecoregion`, the variables of the **ecoregion scale** (a coarser pixel size, for the similarity of the HFTs in their
@@ -127,6 +152,11 @@ https://doi.org/10.5281/zenodo.23814894
 
 ### 3. HFT mapping
 
+**Study areas to process**: tick the study areas (IDs) of the file to run, with their names and areas (search by ID or
+name; **All** / **None**). The choice is saved at once in `palist.csv`; changing it makes the segmentation run
+again. All the study areas ticked are processed in the same run, each one on its own (with **CPU cores**, several at
+the same time).
+
 Every option of `config.py` with its explanation and its default value (an orange dot marks those that are not at
 their default; **Default values** restores them). **Run the model** saves the options, writes `palist.csv`, runs
 `setup.py` when the study area or the variables have to be imported into GRASS, and `run_hft.py`, which only runs
@@ -136,10 +166,13 @@ scripts shows as they run, and **Stop** stops them (the segmentation resumes whe
 
 ### 4. Results
 
-Choose the study area, the scenario, the ID and the **cut (percentile)** of the tree (p10 … p90, from more HFTs to
+Choose the **project** (the file of the study areas), the scenario, the **study area** (when the run had several:
+its ID and name) and the **cut (percentile)** of the tree (p10 … p90, from more HFTs to
 fewer; the suggested one is the closest to the elbow of the R² curve). The interactive map shows the HFTs over a
 basemap (satellite, OpenStreetMap, topographic, PNOA orthophoto...), with the colours of the plots, the legend with
-the area of each HFT (click to hide it) and, when a segment is clicked, the profile of its HFT. Below, all the plots of
+the area of each HFT (click to hide it) and, when a segment is clicked, the profile of its HFT. The study area shown
+has a black outline and the other study areas of the file a dashed one (white if they have results of that run: click
+it to show them). Below, all the plots of
 the cut and of the scenario (click to see them at full size, with zoom) and their tables. See
 [Interpreting the outputs](Interpreting-the-outputs).
 

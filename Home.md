@@ -13,7 +13,7 @@ classified into HFTs with a hierarchical (Ward) classification, cut at several h
 
 ## Contents
 
-- [Desktop app](Desktop-app): install eHabitat+ on macOS or Windows with one installer and use it in a window: input
+- [Desktop app](Desktop-app): install eHabitat+ on macOS, Windows or Ubuntu with one installer and use it in a window: input
   variables at the plot and ecoregion scales, download from MonitorEO, options of the model, run and results with an
   interactive map of the HFTs.
 - [Installation](Installation): the conda environment (Linux, macOS, Windows with WSL2) to use the scripts from the
