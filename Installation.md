@@ -5,9 +5,12 @@ Python packages) is **conda / mamba**.
 > until GRASS 8.5 (2026), so older native Windows conda environments cannot
 > find the `grass` Python package (`ModuleNotFoundError: No module named 'grass'`).
 > The installer of the [desktop app](Desktop-app) creates a native Windows
-> environment with GRASS 8.5 (not yet tested as thoroughly as macOS and Linux).
-> The tested way is still WSL2 (see [Windows: WSL2 setup](#windows-wsl2-setup)
-> below): install it and follow the Linux instructions from inside the Ubuntu terminal.
+> environment with GRASS 8.5, but the HFT model does not run there yet: GRASS
+> 8.5.0 of conda-forge for Windows cannot open its databases (see
+> [Desktop app](Desktop-app#windows)). Use WSL2 (see
+> [Windows: WSL2 setup](#windows-wsl2-setup) below): install it and follow the
+> Linux instructions from inside the Ubuntu terminal, or install the desktop
+> app there with its installer for Ubuntu (see [Desktop app](Desktop-app#windows)).
 
 ## Linux / macOS
 

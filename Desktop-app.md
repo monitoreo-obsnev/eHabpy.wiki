@@ -34,6 +34,32 @@ It installs in `~/eHabitat` (`micromamba` and the environment `env`) and creates
 
 ### Windows
 
+**In WSL2 (recommended: everything works, the HFT model included).** On Windows the native installer (below) cannot
+run the HFT model yet. WSL2, the Linux of Windows 10 (version 2004 or later) and 11 on x64 computers, runs the app of
+Ubuntu with its installer:
+
+1. Once: open **PowerShell as Administrator**, run `wsl --install -d Ubuntu` and restart the computer when asked; then
+   open **Ubuntu** from the Start menu and create your Linux user (more details in
+   [Installation](Installation#windows-wsl2-setup)).
+2. In the Ubuntu terminal (it needs neither `sudo` nor `apt`):
+
+   ```
+   bash -c "$(wget -qO- https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/linux/install.sh)"
+   ```
+
+3. On Windows 11 (WSLg) the window of the app opens on the Windows desktop, and Windows usually adds **eHabitat+** to
+   the Start menu with the other apps of Ubuntu. It also opens with `~/eHabitat/ehabitat.sh` in the Ubuntu terminal.
+   Without WSLg (Windows 10), or if the window does not open, `~/eHabitat/ehabitat.sh --browser` opens the same
+   interface in the web browser of Windows.
+4. The files of the app are in the Linux file system: `~/eHabitat/eHabpy` in Ubuntu, which the File Explorer of Windows
+   shows as `\\wsl.localhost\Ubuntu\home\<your_linux_user>\eHabitat\eHabpy`: copy the input variables (`inVars`) and the
+   study area (`segm_optim/pa`) there, not to `/mnt/c/...` (much slower for GRASS). The buttons of the app that open a
+   folder or a link open them in the File Explorer and the web browser of Windows.
+
+> The app and its installer for Ubuntu are tested on Ubuntu; in WSL2 they have not been tested yet.
+
+**Native installer (without the HFT model for now).**
+
 - From a copy of the repository: double click `app\installer\windows\install.bat` (if Windows warns: **More info** >
   **Run anyway**).
 - Or, in the Command Prompt:
@@ -42,13 +68,41 @@ It installs in `~/eHabitat` (`micromamba` and the environment `env`) and creates
   curl -fsSLo "%TEMP%\install-ehabitat.bat" https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/windows/install.bat && "%TEMP%\install-ehabitat.bat"
   ```
 
-It installs in `%USERPROFILE%\eHabitat` and creates the shortcut **eHabitat+** on the Desktop. The window uses
-WebView2 (Microsoft Edge), which Windows 10 and 11 already have. `%USERPROFILE%\eHabitat\eHabitat+ (with console).bat`
-opens the app showing its messages (useful if the window does not open) and, with `--browser`, in the web browser.
+It installs in `%USERPROFILE%\eHabitat` (about 0.7 GB to download and 3.3 GB on disk), without
+administrator rights, and creates the shortcut **eHabitat+** on the Desktop. Its messages go to
+`%USERPROFILE%\eHabitat\ehabitat.log`. The window uses WebView2 (Microsoft Edge), which Windows 10 and 11 already have.
+`%USERPROFILE%\eHabitat\eHabitat+ (with console).bat` opens the app showing its messages (useful if the window does not
+open) and, with `--browser`, in the web browser.
 
-> GRASS GIS is on conda-forge for Windows since GRASS 8.5 (2026), so the environment is native, without WSL. The
-> installation on Windows has not been tested as much as on macOS and Linux: if a step fails, the tested alternative
-> is WSL2 (see [Installation](Installation#windows-wsl2-setup)).
+What the installer does differently on Windows:
+
+- **Visual C++ runtime**: micromamba needs `VCRUNTIME140.dll` and the other DLLs of that runtime, which a new Windows
+  does not have until a program installs them. When micromamba does not open, the installer puts those DLLs (the
+  package `vc14_runtime` of conda-forge) next to it, in `%USERPROFILE%\eHabitat\micromamba`. Where it cannot (the `tar`
+  of Windows 10 does not open those packages), install the
+  [Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) (it needs administrator rights) and open the
+  installer again.
+- **terra from CRAN**: conda-forge has not built `r-terra` for Windows since R 4.2, so `environment.yml` marks it with
+  `[win: CRAN terra]`. On Windows the installer (and the updates of the environment by the app) leaves out the packages
+  marked like that and installs them from CRAN (binary packages for Windows) once the environment exists.
+- **OpenMP of GRASS GIS**: GRASS GIS 8.5 of conda-forge for Windows is built for `libomp140.x86_64.dll`, the OpenMP
+  runtime of LLVM in Visual Studio, which Microsoft does not redistribute: without it no module of GRASS opens. The
+  installer copies `libiomp5md.dll` of the package `llvm-openmp` (it only forwards to `libomp.dll` of that package, the
+  same runtime) to `env\Library\bin\libomp140.x86_64.dll`, and checks that a module of GRASS runs.
+- **Folder of the downloads**: the packages downloaded by micromamba go to a new folder `C:\ehp-<number>` that only
+  the user can open, deleted at the end.
+  From `%USERPROFILE%\eHabitat`, some files of the compilers that R brings would go over the 260 characters that
+  Windows allows in a path.
+
+> **The HFT model does not run yet on native Windows.** GRASS GIS is on conda-forge for Windows since GRASS 8.5
+> (2026), but its build 8.5.0 (the only one, May 2026) cannot open any database: its drivers (`sqlite`, `dbf`, `ogr`)
+> call the empty functions of `grass_dbstubs.dll` and answer `db_open_database() not implemented`, so the vector maps
+> cannot have attributes and `setup.py` stops at `v.import`. The installer warns about it. Until conda-forge publishes
+> a fixed build (then delete the folder `env` and open the installer again), use the app in WSL2 (above).
+>
+> Tested on Windows 11 (x64) in November 2026: the installer on a new Windows, the window of the app from the
+> shortcut, R (sf with terra), the raster modules of GRASS GIS (`r.import`, `i.pca`, `i.segment`, `r.univar`...) and
+> the update of the environment by the app.
 
 ### Ubuntu (Linux)
 
@@ -98,8 +152,8 @@ the copy and opens the new version (a few seconds; without internet it opens the
 - A **git clone** is updated with `git pull --ff-only` of the branch it tracks. Git never overwrites local changes:
   when the clone has commits of its own, or changes in files that the new commits also change, the app leaves it as it
   is and says so (update it yourself with `git pull`).
-- When `environment.yml` changed, the app also updates its conda environment in the background (`micromamba install`
-  and the missing pip packages) and then asks to restart.
+- When `environment.yml` changed, the app also updates its conda environment in the background (`micromamba install`,
+  the missing pip packages and, on Windows, the R packages that come from CRAN there) and then asks to restart.
 
 **Check for updates** (bottom left) does the same while the app is open, and **Restart now** opens the new version.
 Untick **auto** to stop the updates when the app opens (or set `EHAB_NO_UPDATE=1`). The package `monitoreo` is also
