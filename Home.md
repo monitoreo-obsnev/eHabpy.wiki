@@ -1,3 +1,5 @@
+<p align="center"><img src="images/logo.png" width="160" alt="eHabitat+ logo"></p>
+
 [**eHabitat+**](https://www.sciencedirect.com/science/article/pii/S157495412300119X) is a set of GRASS GIS scripts
 and a Python library for the automatic delineation of habitats within protected areas (PA) and the calculation of
 maps of probabilities to find areas presenting similar ecological characteristics to those found in PA within the
