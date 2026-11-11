@@ -5,9 +5,31 @@ slope, mean annual temperature, annual precipitation and TWI), run with
 `STAT_AGG = 'mean'`, with the original methods to choose the threshold and to
 classify the segments (`THRESHOLD_METHOD = 'crossing'`, `CLASS_METHOD =
 'ward'`). The figures are those of that run (of the cut `p50` unless said
-otherwise), reduced in size; they are in `docs/img`. The paths
+otherwise), reduced in size. The paths
 below are relative to the folder of the scenario,
 `results/<STUDY_AREA>/<SCENARIO>`.
+
+## Data of the plots
+
+Every plot comes with a table of the data it draws, with the same name and the extension `.csv` (e.g.
+`p25/heatmap_1_7_p25_optim_hft_profiles.png` and `.csv`), so that the values can be reused or the plot drawn again
+with other tools. Like the other tables of eHabitat+, they are separated by spaces, with a header, `NA` for missing
+values and 6 significant digits; colours (`"#RRGGBB"`) are quoted. They read with `read.table(f, header = TRUE)` in R
+and `pandas.read_csv(f, sep = ' ')` in Python.
+
+| Plot | Its `.csv` |
+|---|---|
+| `<id>_moran_var_mean.png` | Per threshold: segments, Moran's I and variance (relative and rescaled), score of `THRESHOLD_METHOD`, the rescaled score drawn, the selected threshold and the crossing point (methods `crossing`). |
+| `r2_<id>_hfts.png` | R² by threshold and number of HFTs, with the curve of the selected threshold, its bend and the cuts drawn on it. |
+| `cor_<id>_vars.png` | The correlation matrix (the plot draws its lower triangle). |
+| `hft_tree_<id>_<k>.png` | HFT of each cut for every HFT of `p10`, with area, colour, position and R² of each cut, and the suggested cut. |
+| `map_<id>_<k>_<cut>_segms_hclust.png` | One row per segment: `segm_id`, HFT, area (ha), colour and centroid (the polygons are the shapefile `park_segm_..._class.shp` of the same folder; the outline of the study area is the file of `pa/`). |
+| `radarplot_<id>_<k>_<cut>_segms_mean.png` | HFT × variable: the value of the HFT (mean of the `STAT_AGG` of its segments) and the relative value 0-1 drawn, with the position of its axis. |
+| `boxplot_<id>_<k>_<cut>_hft_pixels.png` | HFT × variable: number of pixels, whiskers, quartiles, median and number of outliers (not the pixels themselves, which are the rasters of `inVars` under the HFT map), with the area of each HFT. |
+| `heatmap_<id>_<k>_<cut>_hft_profiles.png` | HFT × variable: median, its standardised value (the colour), and the eta² of each variable, in the order of the rows and columns. |
+| `pca_biplot_<id>_<k>_<cut>_hft.png` | Variance of each axis; the HFT centroids with their ellipses (semi-axes and angle); the arrows of the variables as drawn and their loadings. |
+| `hclust_<id>_<k>_<cut>_segms_mean.png` | The dendrogram: its merges (R convention of `hclust`: negative numbers are segments) with their heights, and every leaf in the order of the plot with its segment and HFT. |
+| `sim_maps_<id>.png`, `sim_metrics_<id>.png` | See [Similarity in the ecoregion](#similarity-in-the-ecoregion-hri_resultscsv) below. |
 
 ## Where the results are
 
@@ -15,7 +37,7 @@ below are relative to the folder of the scenario,
 results/<STUDY_AREA>/<SCENARIO>/
 ├── processing_metadata.txt              options used for the run
 ├── overall_optim_thresholds.csv         selected threshold of every ID
-├── <id>_moran_var_mean.png              threshold selection plot
+├── <id>_moran_var_mean.png              threshold selection plot (every .png has its .csv)
 ├── <id>_optim_thresholds.csv            Moran's I, variance and score of every threshold
 ├── r2_<id>_hfts.png                     variance explained by the HFTs, by number of HFTs
 ├── r2_<id>_hfts.csv                     its values, for every threshold and number of HFTs
@@ -33,7 +55,14 @@ results/<STUDY_AREA>/<SCENARIO>/
     ├── radarplot_<id>_<k>_<cut>_segms_mean.png  relative profile of the HFTs
     ├── boxplot_<id>_<k>_<cut>_hft_pixels.png    pixel values of each variable by HFT
     ├── heatmap_<id>_<k>_<cut>_hft_profiles.png  median of each variable by HFT
-    └── pca_biplot_<id>_<k>_<cut>_hft.png        PCA of the pixels with the HFTs
+    ├── pca_biplot_<id>_<k>_<cut>_hft.png        PCA of the pixels with the HFTs
+    └── similarity_<pixel size>m/                similarity.py: one folder per pixel size
+        ├── sim_<id>_hft<h>.tif                  similarity map of every HFT in the ecoregion
+        ├── similar_<id>_hft<h>.tif              its similar areas
+        ├── hri_results.csv                      landscape metrics of every HFT
+        ├── thdi_res.csv                         indices of every study area (thdi.R)
+        ├── sim_maps_<id>.png, sim_metrics_<id>.png  plots (similarity_plots.R), each with its .csv
+        └── similarity_metadata.txt, similarity_run.json  options and inputs of the run
 ```
 
 Next to it, `results/<STUDY_AREA>` holds the folders of the other scenarios
@@ -416,3 +445,89 @@ A practical order to read the results of one ID:
    overlap so much that they could be merged (a coarser cut)?
 6. Use `park_segm_<id>_<k>_<cut>_class.shp` for the maps and analyses that
    follow.
+7. With the similarity of that cut (`similarity.py`, below): which HFTs have much similar land in their ecoregion
+   (high `HSR`) and which are rare (low `HSR`, few small patches), and the THDI of the study area.
+
+## Similarity in the ecoregion (`hri_results.csv`)
+
+`similarity.py` ([Similarity and landscape metrics](Similarity-and-landscape-metrics)) writes, in
+`<cut>/similarity_<pixel size>m`, one row per HFT (separated by spaces, `NA` for missing values). The examples are
+those of the Guajares variables of MonitorEO (`gee_guajares`: NDVI p95 and p5, LSWI, slope, temperature and
+precipitation; 8 HFTs of the suggested cut p25, threshold 0.7) in their ecoregion, the Iberian sclerophyllous and
+semi-deciduous forests (298,000 km²), with 100 m pixels. The pixels are those of the similarity grid (1 ha at
+100 m).
+
+| Column | Content |
+|---|---|
+| `ecoregion` | `ECO_ID` of the ecoregion the HFT is compared with (NA without the file of the ecoregions) |
+| `wdpaid`, `wdpaid_hft`, `hft` | ID of the study area, `<ID>_<HFT>` and the number of the HFT |
+| `AveHFTSim` (`MedianHFTSim`) | Threshold of the similar areas: mean (median) similarity of the HFT pixels with similarity above 0 |
+| `NrSimPixEco` | Similar pixels in the ecoregion, outside the HFT |
+| `NrPixHFT` | Pixels of the HFT on the similarity grid |
+| `NrSimPixHFT` | Pixels of the HFT with a similarity at least as high as the threshold |
+| `NrSimPixEco_NrPixHFT_ratio` | `NrSimPixEco / NrPixHFT` |
+| `NrSimLcpPatEco` | Patches of similar pixels |
+| `NrPixLargLcpPat_NrPixHFT_ratio` | Pixels of the largest patch / `NrPixHFT` |
+| `HSR` | Habitat similarity ratio: pixels of the patches at least as large as the HFT / `NrPixHFT`, or the previous ratio if there is none |
+| `NrSimLcpPatEqLargArea` | Patches at least as large as the HFT |
+| `NrPixLargLcpPat` | Pixels of the largest patch |
+| `Aggregation` | Mean size of the patches (pixels): `NrSimPixEco / NrSimLcpPatEco` |
+| `HFTArea_ha` | Area of the HFT polygons (from the HFT map) |
+| `SimAreaEco_km2`, `LargPatArea_km2` | Area of the similar pixels and of the largest patch |
+| `PixelSize_m`, `NrVars` | Pixel of the similarity and variables of the distance (degrees of freedom of χ²) |
+| `Status` | `ok`; `few_pixels` (computed with fewer than 3 pixels per variable); `too_few_pixels` (not computed); `no_reference_similarity` (no HFT pixel above 0); `no_similar` (no similar pixel) |
+| `<variable>_pamin`, `_pamax`, `_pamean` | Minimum, maximum and mean of each variable in the pixels of the HFT (ecoregion scale) |
+
+How they are computed is in [A13](How-the-HFT-model-works#a13-landscape-metrics-and-indices-of-the-study-area).
+How to read them:
+
+- **The threshold** (`AveHFTSim`) is close to 0.5 for every HFT whose variables are roughly normal: half of its own
+  pixels are above it. A similar pixel of the ecoregion is one at least as close to the HFT as its typical pixel,
+  which is a demanding criterion.
+- **`HSR`** is the main index: below 1, no patch of similar land in the ecoregion is as large as the whole HFT (all
+  its pixels in the study area and its buffer added together, `NrPixHFT`); above 1, there is at least one patch as
+  large as it, and the larger the value, the more large patches. In Guajares every HFT has an `HSR` below 1 (0.01
+  to 0.61). This does not mean that the HFT itself forms larger patches: an HFT is usually split into several
+  fragments (HFT 3: 976 ha in 10 fragments, the largest of 239 ha), and the ecoregion can have similar patches larger
+  than any of them (519 ha for HFT 3). The smallest HFT (6, 76 ha) has a single similar pixel.
+- **`NrSimPixEco_NrPixHFT_ratio`** shows how much similar land there is, in pieces of any size: HFT 4 has 10.7 times
+  its area (225 km²) in 3323 patches, but its largest patch is half its size.
+- **`Aggregation`** separates similar land in a few large patches (high) from many scattered pixels (close to 1).
+- Compare rows only between runs with the same pixel size: with coarser pixels the HFTs have fewer pixels, the
+  patches merge and the values change.
+
+## Similarity maps (`sim_<id>_hft<h>.tif`, `sim_maps_<id>.png`)
+
+The similarity of every pixel of the ecoregion with an HFT, from 0 (at least as far from the HFT as the 1 in 1000
+farthest pixels of a normal HFT) to 1 (the mean of the HFT); NoData outside the ecoregion. `sim_maps_<id>.png` draws them side by side, with
+the ecoregion outline and the study area. Areas in bright colours have conditions like those of the HFT; most of
+an ecoregion is usually close to 0, because the HFTs of a study area are a narrow part of its range.
+
+![Similarity of the 8 HFTs of Guajares (cut p25) in their ecoregion, with 100 m pixels](images/sim_maps.png)
+
+*Similarity of the 8 HFTs of Guajares in the Iberian sclerophyllous and semi-deciduous forests (100 m pixels; study
+area in red): the similar pixels form narrow bands in a few parts of the ecoregion, and the rest is close to 0;
+HFT 6 (76 ha) has a single similar pixel.*
+
+`sim_maps_<id>.csv` has the data of the plot: one row per panel (HFT, colour, GeoTIFF, threshold, `HSR`, similar
+area, patches, `Status`) and a summary of the values drawn (a regular sample of the map: cells drawn, cells at 0,
+mean, median, percentile 90 and maximum of the similarity); the GeoTIFFs have all the pixels.
+
+## Similar areas (`similar_<id>_hft<h>.tif`)
+
+1 = similar, in a patch smaller than the HFT; 2 = similar, in a patch at least as large as the HFT (the patches of
+the `HSR`); 3 = the HFT itself; 0 = not similar; 255 = NoData. In QGIS, a palette by unique values shows where the
+large similar patches are.
+
+## Indices of the study area (`thdi_res.csv`, `sim_metrics_<id>.png`)
+
+One row per study area, written by `thdi.R`: `TerrEco` and `MarEco` (terrestrial and marine ecoregions that the
+HFTs touch), `TotEco`, `NrHFT`, `SIH` (Shannon diversity of the HFT areas), `THD = TotEco · SIH` (habitat
+diversity), `THR` = median `HSR` / `TerrEco` (habitat replaceability) and `THDI = THD / THR` (high when the habitats
+are diverse and hard to find elsewhere). Guajares: `TerrEco` 1, `NrHFT` 8, `SIH` 1.89, `THR` 0.30, `THDI` 6.38.
+`sim_metrics_<id>.png` shows the metrics of every HFT with its colour and these indices.
+
+![Landscape metrics of the similar areas of the 8 HFTs of Guajares and the THDI](images/sim_metrics.png)
+
+`sim_metrics_<id>.csv` has the values of the bars: one row per HFT, in the order of the plot, with its colour, the
+metrics drawn and its `Status`.

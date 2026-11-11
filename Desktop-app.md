@@ -6,7 +6,7 @@ run of the model and all its plots, with an interactive map of the HFTs over a b
 on the same folder.
 
 It has five tabs: **Input variables**, **Download from MonitorEO**, **HFT mapping**, **Results** and **Similarity &
-landscape** (not functional yet).
+landscape** (the similarity of the HFTs in their ecoregion, the landscape metrics and the THDI).
 
 ![The Results tab: interactive map of the HFTs of the cut p25 over a satellite basemap](images/app_results.jpg)
 
@@ -156,8 +156,10 @@ the copy and opens the new version (a few seconds; without internet it opens the
   the missing pip packages and, on Windows, the R packages that come from CRAN there) and then asks to restart.
 
 **Check for updates** (bottom left) does the same while the app is open, and **Restart now** opens the new version.
-Untick **auto** to stop the updates when the app opens (or set `EHAB_NO_UPDATE=1`). The package `monitoreo` is also
-updated by itself to its last version of GitHub on every download from MonitorEO (or with **Update MonitorEO**).
+Untick **auto** to stop the updates when the app opens (or set `EHAB_NO_UPDATE=1`). The package `monitoreo` (with the
+catalog of MonitorEO) is also brought to its last version of GitHub every time the app opens (in the background, with
+**auto** on), on every download from MonitorEO and with **Update MonitorEO**; the tab *Download from MonitorEO* shows
+its version and commit and reloads the catalog when it changes, without restarting the app.
 
 To install the environment again from scratch, delete the folder `env` of `~/eHabitat` (or `%USERPROFILE%\eHabitat`)
 and open the installer again; if the environment exists and is complete, the installer only creates the shortcut.
@@ -182,15 +184,19 @@ the study area in `segm_optim/pa`, the options in `segm_optim/config.py` and the
   copies it. Unticking a variable moves it to the subfolder `_excluded`, which is not used; ticking it brings it back.
 - The app checks what the model needs: the same projected CRS and the same square pixel size in all the variables of
   each scale, the NoData value, and that both scales have the same variables. **Show** draws a variable on the map.
-- **Use this set in the model** saves it as `INVARS_FOLDER` in `config.py`.
+- The ecoregion scale shows whether it holds **RESOLVE ecoregions** or a **comparison area** (with its name), and the
+  folder `ecoregion/study_area` when it has one (the study area at the pixel of the ecoregion grid, see below).
+- **Use this set in the model** saves it as `INVARS_FOLDER` in `config.py`. A folder with only a comparison area (a
+  download with *Only the ecoregion or comparison area* to a new folder) is listed as *comparison area only*: it has no
+  variables of the study area, so it cannot be used in the model, only in **Similarity & landscape**.
 
 ### 2. Download from MonitorEO
 
 It downloads variables of the catalog of MonitorEO (and of any collection or image of Earth Engine) with the package
 `monitoreo`, through `get_vars_gee.py` (see [Variables from Google Earth
 Engine](HFT-tutorial#variables-from-google-earth-engine-get_vars_geepy)): on the grid of the study area (with the buffer
-`PA_BUFFER`) and on that of the RESOLVE 2017 ecoregions it touches, each one with its own pixel size, in
-`inVars/<folder>` and `inVars/<folder>/ecoregion`.
+`PA_BUFFER`) and on that of the RESOLVE 2017 ecoregions it touches, or of a comparison area of your own, each one with
+its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
 
 - **Shared account of MonitorEO**: no Earth Engine account of your own, with the research EECUs of each month. Only
   direct downloads (it cannot export to Google Drive).
@@ -200,6 +206,15 @@ Engine](HFT-tutorial#variables-from-google-earth-engine-get_vars_geepy)): on the
 - The recipe (period, season, quality filters of MonitorEO, ESA WorldCover classes set to no data, variables and
   metrics) starts as that of `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
   grids, their sizes and the number of images without downloading anything.
+- **Area of the grid** (section *Ecoregion or comparison area*): *RESOLVE ecoregions that the study area touches* (the default) or *A
+  comparison area (vector file)*: a GeoPackage, shapefile or GeoJSON (and its layer, if it has several) whose
+  polygons are the area of the second grid, inside or outside the study area. When the ecoregions or the comparison
+  area do not contain the study area, the variables of the study area are also downloaded at the pixel of that grid,
+  to `ecoregion/study_area`, for the statistics of the HFTs in the similarity.
+- **Grids**: *Both grids*, *Only the study area* or *Only the ecoregion or comparison area*. To compare the HFTs with a
+  comparison area and keep the ecoregions of the study area, download the area alone to a new folder: when the folder
+  already holds the ecoregion grid of another area, the app warns before replacing it and suggests a new folder name
+  (e.g. `gee_guajares_sierra`).
 
 Cite MonitorEO as: Observatorio de Cambio Global de Sierra Nevada (2026). MonitorEO [Software]. Zenodo.
 https://doi.org/10.5281/zenodo.23814894
@@ -232,8 +247,38 @@ the cut and of the scenario (click to see them at full size, with zoom) and thei
 
 ### 5. Similarity & landscape
 
-Not functional yet: it shows the planned options (Mahalanobis similarity of each HFT in its ecoregion and the
-landscape metrics of `ehab_optim.py`).
+Runs `similarity.py` ([Similarity and landscape metrics](Similarity-and-landscape-metrics)) on the HFTs of a
+scenario and shows its results:
+
+- **Starting HFTs**: the scenario (study area / scenario of *Results*), the cut of the tree (the suggested one by
+  default, with its number of HFTs) and the file of the ecoregions (`ecoregion/ecoregions.gpkg` of the set of
+  variables, or one of your own). It shows the grid of the ecoregion variables (pixel, size, CRS) and the pairs of
+  variables of both scales: each variable of the HFTs must have its file in the folder `ecoregion`, with the same
+  name.
+- **Ecoregion or comparison area** (`ECOSIM_AREA`): the ecoregions of the set of variables of the HFTs (the default)
+  or any other folder of `inVars` with the same variables, e.g. a comparison area downloaded alone, with its kind,
+  name and pixel; it says which grid gives the statistics of the HFTs (`ecoregion/study_area` when the area does not
+  contain the study area) and warns when the HFTs would get no pixels.
+- **Similarity options**: the **pixel size** of the similarity, detected from the ecoregion variables (the first
+  choice, the default) or a multiple of it (×2, ×5, ×10, or *Other…*), with the size of the grid and the memory it
+  needs; the statistic of the threshold (mean or median), the neighbours of the patches (8 or 4), the minimum cover
+  of a pixel by its HFT and the optional marine ecoregions. They are the `ECOSIM_*` options of `config.py`: *Save
+  options* writes them there, and *Compute the similarity* saves them before running.
+- **HFT pixels at this pixel size**: how many pixels of the similarity grid every HFT has with the chosen pixel size
+  and minimum cover, and which ones will not be compared (too few) or have an unstable covariance (few). Change the
+  pixel size to see it change before running.
+- **Run**: *Compute the similarity* runs `similarity.py` with its log, as the HFT mapping (it asks before replacing a
+  run with the same cut and pixel size). It cannot run at the same time as the HFT model.
+- **Results**: the runs of the scenario (cut and pixel size), with the indices of the study area (`thdi_res.csv`:
+  TerrEco, SIH, THD, THR, THDI), the landscape metrics of every HFT (`hri_results.csv`; click a row to see that HFT on
+  the map), an interactive map of the similarity (0 to 1, with the threshold of the HFT) or of the similar areas
+  (patches as large as the HFT in red) of the chosen HFT, with the ecoregion and the study area, and the plots of
+  `similarity_plots.R`. Zoomed in, the map shows the pixels at their full resolution. The runs with a comparison area
+  are listed with its name, and the map draws its polygons. Basemaps: OpenStreetMap, satellite (Esri), the cloudless
+  mosaic of Sentinel-2 of 2023 (EOX, [s2maps.eu](https://s2maps.eu), free for non-commercial use, CC BY-NC-SA 4.0),
+  topographic and the PNOA orthophoto (Spain).
+
+![The tab Similarity & landscape: similarity of an HFT of Guajares in its ecoregion, with 100 m pixels](images/app_similarity.jpg)
 
 ## Other ways to open it
 
@@ -259,8 +304,8 @@ python app/ehabitat.py --debug     # the window with the developer tools
 `app/ehabitat_app`: `main.py` opens the window (pywebview) with the interface (`ui/`, HTML and JavaScript, with
 Leaflet included) served by a local HTTP server (`server.py`: 127.0.0.1, a random port and a secret token in every
 address). The interface calls the functions of `api.py`, which use `inputs.py` (GeoTIFFs and study area, with GDAL),
-`model.py` (options of `config.py` and runs), `gee.py` (MonitorEO), `results.py` (plots and map of the HFTs) and
-`jobs.py` (the scripts in the background, with their log and their cancellation). `envsetup.py` activates the conda
+`model.py` (options of `config.py` and runs), `gee.py` (MonitorEO), `results.py` (plots and map of the HFTs),
+`ecosim.py` (options, runs and results of the similarity) and `jobs.py` (the scripts in the background, with their log and their cancellation). `envsetup.py` activates the conda
 environment when the app is opened from the shortcut (so that GRASS, R and GDAL are in the PATH).
 
 The app keeps its choices in `segm_optim/app_settings.json` and the last recipe of MonitorEO in

@@ -34,6 +34,21 @@ flowchart TD
     IN1 -- pixel values --> STAT
     IN1 -. pixel values for boxplots, heatmap and PCA .-> RPLOT
     RPLOT --> RES
+
+    ECO[/"inVars/SET/ecoregion/*.tif, ecoregions.gpkg<br>the same variables in the ecoregions<br>or in a comparison area (ECOSIM_AREA),<br>and ecoregion/study_area if it is outside"/]
+    subgraph SIMSTEP ["<b>similarity.py</b> (after run_hft.py)"]
+        SIM["HFTs of a cut on the grid of the ecoregion<br>(ECOSIM_RESOLUTION: its pixel or a multiple);<br>Mahalanobis distance of every pixel to every HFT<br>→ χ² similarity; similar areas and their patches"]
+        THDI["<b>thdi.R</b><br>indices of each study area:<br>TerrEco, SIH, THD, THR, THDI"]
+        SPLOT["<b>similarity_plots.R</b><br>maps and metrics of the HFTs"]
+        SIM --> THDI
+        SIM --> SPLOT
+    end
+    SIMOUT[/"results/STUDY_AREA/SCENARIO/cut/similarity_RESm/<br>sim_ID_hftH.tif, similar_ID_hftH.tif,<br>hri_results.csv, thdi_res.csv, plots"/]
+    RES -- "HFT polygons of a cut" --> SIM
+    ECO --> SIM
+    THDI --> SIMOUT
+    SPLOT --> SIMOUT
+    SIM --> SIMOUT
 ```
 
 `run_hft.py` first shows the scenario (and lets you change it), then runs
@@ -42,6 +57,11 @@ flowchart TD
 date according to `run_state.json` (A11), and runs `setup.py` first when an
 input file or `INVARS_FOLDER` changed. The scripts can also be run one by one: each one checks in
 `run_state.json` that the steps before it are up to date.
+
+`similarity.py` (A12 and A13) is run after `run_hft.py`, on the results of a scenario: it is not a step of
+`run_hft.py` and does not use `run_state.json`, because a scenario can have several similarity runs (other cuts or
+pixel sizes); each run records its own inputs in its folder (`similarity_metadata.txt` and
+`similarity_run.json`).
 
 ## A2. Setup (setup.py)
 
@@ -732,6 +752,138 @@ the same record to run the
 first step that is out of date and all the steps after it, and
 `python3 hft_state.py` alone prints the status of every step.
 
+## A12. Similarity of the HFTs in the ecoregion
+
+`similarity.py` compares every HFT of one cut of a scenario with every pixel of its ecoregion, with the same
+variables as the HFTs at the ecoregion scale ([Similarity and landscape metrics](Similarity-and-landscape-metrics)).
+It does what `pas/subpas_loop_segm_optim.py` and `ehab_optim.py` did in the global run of eHabitat+
+(Martínez-López et al., 2023), with any grid and CRS instead of the global 1 km rasters in Mollweide.
+
+1. **Variables.** The variables of the scenario are those of `ENV_VARS` in its `processing_metadata.txt`. Each one is
+   paired with the file of `ecoregion/` (next to it) with the same name without the number in front and the
+   extension, in lower case (as the app does). All the ecoregion files must be on the same grid, with a projected
+   CRS. A pixel is used only if it has data in all the variables (complete cases).
+2. **Grid of the similarity.** With `ECOSIM_RESOLUTION = 0` it is the grid of the ecoregion variables. With a
+   multiple `f` of its pixel, every coarse pixel is a block of `f × f` pixels of it, with the edges of the grid moved
+   to multiples of the coarse pixel (when the ecoregion grid has its edges at multiples of its own pixel, as the
+   grids of `get_vars_gee.py`; otherwise the blocks start at its corner). The value of a coarse pixel is the mean of
+   its pixels with data, if they cover at least half of it (`MIN_VALID_FRACTION`); otherwise it has no data. This
+   is the areal mean, as `r.resamp.stats` or `gdalwarp -r average` would compute it.
+3. **Pixels of each HFT.** The polygons of the cut (`hclst_m`) are drawn (`gdal.RasterizeLayer`, pixel centres) on a
+   grid `s` times finer than the similarity grid, aligned with it, where `s` = similarity pixel / pixel of the HFT
+   map (10 with 100 m and 10 m; with nested grids these sub-pixels are exactly those of the HFT map). This gives the
+   fraction of every similarity pixel covered by every HFT. A pixel belongs to the HFT that covers most of it, if it
+   covers at least `ECOSIM_MIN_COVER` of it (0.5); mixed pixels below it belong to no HFT. Only the pixels of the
+   HFT with data in the ecoregion variables are its pixels (`NrPixHFT`, `ref_pixels`). The polygons extend over the
+   buffer of the study area (`PA_BUFFER`), as the HFT maps. In eHabitat+ the HFT was rasterized at 1 km and its
+   pixels read from the same 1 km rasters as the ecoregion: a pixel belonged to the HFT if its centre was inside
+   it, which is close to this rule.
+
+   The mean and covariance of an HFT come from these pixels, not from the pixels of the HFT map (10 m), so that the
+   HFT and the pixels it is compared with are measured with the same pixel and the same product. In Guajares the
+   10 m variables averaged to 100 m are less variable than at 10 m (standard deviation 0.82-0.86 times that of
+   10 m for NDVI, LSWI and slope), and the NDVI percentiles of the ecoregion grid, computed by Earth Engine on 100 m
+   pixels, differ from the mean of the 10 m percentiles (NDVI p95: -0.038, r = 0.93; NDVI p5: +0.013; temperature
+   and precipitation are the same). A covariance of 10 m pixels would be too wide for the 100 m pixels, giving
+   smaller distances and too much similar area, and the bias would shift the HFT away from the ecoregion values.
+4. **Minimum of pixels.** An HFT with fewer than `max(5, p + 1)` pixels (`p` = number of variables) is not compared
+   (`Status = too_few_pixels`): its covariance would be singular. One with fewer than `3p` pixels is compared but
+   marked `few_pixels`, because its covariance is unstable.
+5. **Reference of the HFT.** The mean `μ` and standard deviation of every variable in the pixels of the HFT, and the
+   correlation matrix `R` of the standardised variables. A variable that is constant in the HFT (standard deviation
+   below 10⁻⁶ times that of the ecoregion) is left out of the distance. If `R` is not positive definite (Cholesky
+   fails, e.g. with two variables that repeat the same gradient), the smallest of 10⁻⁸, 10⁻⁶, 10⁻⁴ or 10⁻² that
+   makes it so is added to its diagonal (`ridge` in `similarity_metadata.txt`; 0 in Guajares). A variable with the
+   same value in all the pixels of an HFT (or of the whole area) would make its covariance singular, and the
+   Mahalanobis distance cannot be computed (`ehab_optim.py` failed there): it is left out of the distance of that
+   HFT, as `ehab_optim.py` already did with the variables whose range in the HFT was below 0.001, and the run says
+   so (`left out, constant in the HFT: <variable>`, and `vars_dropped` in `similarity_run.json`); `NrVars`, the
+   degrees of freedom, has one variable less. An HFT whose variables are all constant is not compared
+   (`too_few_pixels`). `ehab_optim.py` also added random noise to the HFT values (uniform, 0 to 0.001) against the
+   same failure, which made the results change from run to run; the ridge does the same job deterministically.
+6. **Similarity.** For every pixel `x` with data in the ecoregion of the HFT, the squared Mahalanobis distance
+
+   ```math
+   D^2 = (\mathbf{x} - \boldsymbol{\mu})^\top \Sigma^{-1} (\mathbf{x} - \boldsymbol{\mu})
+       = \mathbf{z}^\top R^{-1} \mathbf{z}, \qquad z_v = \frac{x_v - \mu_v}{\sigma_v}
+   ```
+
+   (computed as `‖L⁻¹z‖²` with the Cholesky factor `L` of `R`, Mahalanobis, 1936), and its similarity, the
+   probability of a χ² distribution with `p` degrees of freedom (`p` = variables used) of a distance at least as
+   large:
+
+   ```math
+   s(\mathbf{x}) = P\left(\chi^2_p \ge D^2\right)
+   ```
+
+   It is 1 at the mean of the HFT and decreases with the distance; if the variables of the HFT were multivariate
+   normal, the similarities of its own pixels would be uniform between 0 and 1 (mean 0.5). Values of 0.001 or less
+   are set to 0, as in eHabitat+ (Clark et al., 1993, and Dubois et al., 2013, used this probability as habitat
+   suitability and similarity).
+7. **Ecoregion of each HFT.** With a single polygon in the file of the ecoregions (or without the file), every pixel
+   with data is compared: the ecoregion variables of `get_vars_gee.py` are already clipped to the ecoregions. With
+   several polygons, they are drawn on the similarity grid (pixel centres) and each HFT is compared only with the
+   pixels of the ecoregion where most of its pixels are; the similarity map has no data elsewhere. eHabitat+ took
+   the ecoregion with most pixels in the bounding box of the HFT, and compared it with the ecoregion and a buffer of
+   250 km around it; here there is no buffer (the variables cover the ecoregions that the study area touches).
+
+8. **Comparison areas.** With `ECOSIM_AREA`, the pixels compared are those of another folder of variables (a
+   comparison area of `get_vars_gee.py --area`, or any folder with the same variables), and the area is not split
+   into ecoregions. If that folder has a subfolder `study_area` (the study area at the pixel of the area, on the same
+   grid lines; `get_vars_gee.py` downloads it when the area does not contain the study area) with all the variables,
+   computed with the same recipe (same `spec` in their `gee_vars.json`), the pixels of every HFT (step 3) are taken
+   from it; otherwise from the area itself. The pixels of the HFT that fall inside the area are left out of its
+   similar areas, as in step 2 of A13.
+
+Differences with `ehab_optim.py`, besides the grids: the pixels outside the ecoregion are NoData (they were 0 in
+all the variables and got a similarity); missing values are left out (they were interpolated along the rows of the
+raster); there is no random noise; the HFT pixels are on the same grid as the ecoregion pixels (they could be one
+pixel off); the threshold is not rounded to two decimals; and an HFT with few pixels or a singular covariance is
+reported in `Status` instead of stopping the run or writing `None`.
+
+## A13. Landscape metrics and indices of the study area
+
+For every HFT, with its similarity map `s`, its `n` pixels (`NrPixHFT`) and pixel area `a` (`PixelSize_m²`):
+
+1. **Threshold.** `T` = mean (`ECOSIM_STAT = 'mean'`, column `AveHFTSim`) or median (`MedianHFTSim`) of the
+   similarity of the pixels of the HFT with similarity above 0. `NrSimPixHFT` = pixels of the HFT with `s ≥ T`.
+2. **Similar pixels.** The pixels of the ecoregion outside the HFT with `s ≥ T`: `NrSimPixEco`, and their area
+   `SimAreaEco_km2` = `NrSimPixEco · a`. The pixels of the other HFTs of the study area can be similar. 
+3. **Patches.** Groups of similar pixels connected through a side or a corner (`ECOSIM_NEIGHBOURS = 8`, as in
+   eHabitat+) or only through a side (`4`), labelled with `scipy.ndimage.label`: their number `NrSimLcpPatEco`, the
+   pixels of the largest one `NrPixLargLcpPat` (`LargPatArea_km2`) and the number of patches at least as large as
+   the HFT, `NrSimLcpPatEqLargArea`.
+4. **Ratios.**
+
+   | Column | Formula | Meaning |
+   |---|---|---|
+   | `NrSimPixEco_NrPixHFT_ratio` | `NrSimPixEco / n` | similar area relative to the HFT |
+   | `NrPixLargLcpPat_NrPixHFT_ratio` | `NrPixLargLcpPat / n` | largest similar patch relative to the HFT |
+   | `HSR` | pixels of the patches with at least `n` pixels / `n`; if there is none, `NrPixLargLcpPat / n` | habitat similarity ratio (the HSI of the paper): ≥ 1 when at least one patch is as large as the HFT |
+   | `Aggregation` | `NrSimPixEco / NrSimLcpPatEco` | mean size of the patches (pixels): high when the similar area is in few large patches |
+
+   An HFT without similar pixels (`Status = no_similar`) has `NrSimPixEco`, `NrSimPixEco_NrPixHFT_ratio`,
+   `NrSimLcpPatEco` and `SimAreaEco_km2` = 0, its threshold and `NrSimPixHFT` as usual, and `NrPixLargLcpPat`,
+   `LargPatArea_km2`, `NrPixLargLcpPat_NrPixHFT_ratio`, `HSR`, `NrSimLcpPatEqLargArea` and `Aggregation` NA.
+
+**Indices of each study area** (`thdi.R`, Martínez-López et al., 2023), from the rows of its HFTs in
+`hri_results.csv`:
+
+| Column | Formula | Meaning |
+|---|---|---|
+| `TerrEco` | number of ecoregions (`ECO_ID` of the file of the ecoregions) that intersect the HFT polygons | 1 without the file |
+| `MarEco` | the same with the marine ecoregions (`ECOSIM_MARINE`, e.g. MEOW) | 0 without them |
+| `TotEco` | `TerrEco + MarEco` | |
+| `NrHFT` | HFTs of the study area | |
+| `SIH` | `-Σ pᵢ ln pᵢ`, `pᵢ` = share of HFT `i` in the area of the HFTs (`HFTArea_ha`); 1 if it is 0 | Shannon diversity of the HFTs |
+| `THD` | `TotEco · SIH` | total habitat diversity |
+| `THR` | median of the `HSR` of the HFTs / `TerrEco` | total habitat replaceability: how much similar land the HFTs have in their ecoregions |
+| `THDI` | `THD / THR` | total habitat diversity index: high for diverse study areas whose habitats are hard to find elsewhere |
+
+`SIH` uses the area of the HFT polygons (from the 10 m map) instead of `NrPixHFT`, which depends on the pixel size
+of the similarity. HFTs without `HSR` (too few pixels, no similar pixels) are left out of the median; `THR` and
+`THDI` are NA if no HFT has an `HSR`.
+
 ## References
 
 - Böck, S., Immitzer, M., & Atzberger, C. (2017). On the objectivity of the
@@ -746,6 +898,12 @@ first step that is out of date and all the steps after it, and
   ClustGeo: an R package for hierarchical clustering with spatial
   constraints. *Computational Statistics*, 33(4), 1799-1822.
   https://doi.org/10.1007/s00180-018-0791-1
+- Clark, J. D., Dunn, J. E., & Smith, K. G. (1993). A multivariate model of female black bear habitat use for a
+  geographic information system. *The Journal of Wildlife Management*, 57(3), 519-526.
+  https://doi.org/10.2307/3809276
+- Dubois, G., Schulz, M., Skøien, J., Bastin, L., & Peedell, S. (2013). eHabitat, a multi-purpose Web Processing
+  Service for ecological modeling. *Environmental Modelling & Software*, 41, 123-133.
+  https://doi.org/10.1016/j.envsoft.2012.11.005
 - Espindola, G. M., Câmara, G., Reis, I. A., Bins, L. S., & Monteiro, A. M.
   (2006). Parameter selection for region-growing image segmentation
   algorithms using spatial autocorrelation. *International Journal of Remote
@@ -760,6 +918,11 @@ first step that is out of date and all the steps after it, and
   levels: test case for mapping residential areas using Landsat imagery.
   *ISPRS International Journal of Geo-Information*, 4(4), 2292-2305.
   https://doi.org/10.3390/ijgi4042292
+- Mahalanobis, P. C. (1936). On the generalized distance in statistics. *Proceedings of the National Institute of
+  Sciences of India*, 2(1), 49-55.
+- Martínez-López, J., Bertzky, B., Robuchon, M., Bonet, F. J., & Dubois, G. (2023). Assessing habitat diversity and
+  potential areas of similarity across protected areas globally. *Ecological Informatics*, 75, 102090.
+  https://doi.org/10.1016/j.ecoinf.2023.102090
 - Murtagh, F., & Legendre, P. (2014). Ward's hierarchical agglomerative
   clustering method: which algorithms implement Ward's criterion? *Journal of
   Classification*, 31, 274-295.

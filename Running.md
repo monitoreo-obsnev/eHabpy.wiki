@@ -95,15 +95,19 @@ exit()
 python3 moranvar.py    # calls Rscript moranvar_plots.R at the end
 ```
 
-## HFTs similarity and landscape metrics (to be tested under the new environment)
+## Similarity of the HFTs in the ecoregion, landscape metrics and THDI
+
+After `run_hft.py`, with the variables of the ecoregion in `inVars/<INVARS_FOLDER>/ecoregion` (same file names as
+those of the HFTs; `get_vars_gee.py` downloads them):
 
 ```
-python3 subpas_loop_segm_optim.py # move to 'pas' folder
-
-python3 # opens a python environment
-from ehab_optim import * # alternative: from ehab_optim_median import *
-run_batch() # it runs using all available processors in parallel
-exit()
-
-Rscript thdi.R
+python3 similarity.py               # the suggested cut, with the pixel of the ecoregion variables
+python3 similarity.py --res 500     # the same with 500 m pixels (a multiple of that pixel)
 ```
+
+It writes the similarity map of every HFT, the similar areas, `hri_results.csv` with the landscape metrics, and runs
+`thdi.R` (`thdi_res.csv`, the indices of the study area) and `similarity_plots.R`, in
+`results/<STUDY_AREA>/<SCENARIO>/<cut>/similarity_<pixel size>m`. See
+[Similarity and landscape metrics](Similarity-and-landscape-metrics). The old scripts of the global run of
+eHabitat+ (`pas/subpas_loop_segm_optim.py`, `ehab_optim.py`, `ehab_optim_median.py`), with global 1 km rasters in
+Mollweide, are kept in the repository but are no longer needed.

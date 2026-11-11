@@ -12,8 +12,10 @@ homogeneous environmental conditions, as described by the input variables
    classification;
 4. maps the HFTs and describes them with several plots.
 
-This tutorial covers the HFT module only. The similarity module (`pas`
-folder, `ehab_optim.py`) will be documented later.
+This tutorial covers the HFT module. The similarity of the HFTs in their
+ecoregion, the landscape metrics of the similar areas and the THDI
+(`similarity.py`, after `run_hft.py`) are in
+[Similarity and landscape metrics](Similarity-and-landscape-metrics).
 
 The whole module is two commands, run from the `segm_optim` folder with the
 environment activated:
@@ -64,12 +66,14 @@ eHabpy/
     ├── segmentation_pca_par.py    step 7
     ├── get_mean_median_var.py     step 8 (uses ehab_segm_core.py)
     ├── moranvar.py                step 9 (runs moranvar_plots.R, which uses CreateRadialPlot.R)
+    ├── similarity.py              after step 9: similarity in the ecoregion (runs ../thdi.R and similarity_plots.R)
     ├── hft_state.py               records what each step was run with
     ├── run_state.json             that record (written by the scripts)
     ├── pa/                        <- the vector file of your study area
     ├── csv/  shp/  tiffs/         intermediate files (only of the last study area processed)
     └── results/<STUDY_AREA>/      final results, one folder per study area
         ├── <SCENARIO>/            one folder per scenario (base, or the name of INVARS_FOLDER, by default)
+        │   └── <cut>/similarity_<pixel size>m/   runs of similarity.py
         └── <SCENARIO>_previous/   results of the run of the scenario before the last one
 
 ~/grassdata/                       GRASS database (GRASSDB in config.py)
@@ -210,6 +214,23 @@ for each variable. It writes them, ready for `setup.py`, on two grids:
   ecoregions in `ecoregions.gpkg`. The pixels outside the ecoregions are
   NoData. `setup.py` does not read this subfolder.
 
+Instead of the ecoregions, the second grid can be a **comparison area** of your own: a vector file whose polygons
+(another mountain range, a protected area, a region...) replace the RESOLVE ecoregions, inside or outside the study
+area (`comparison_area` in the recipe, or `--area FILE` and `--area-layer LAYER`; in the app, *A comparison area*
+in the tab *Download from MonitorEO*). Its polygons are saved in `ecoregion/ecoregions.gpkg` as `ECO_ID` -1, -2, ...
+with `BIOME_NAME` *Comparison area*, and `ecoregion/gee_vars.json` records the file and a signature of its
+geometry: with another area the files are downloaded again. Download it to a new folder with `--only ecoregion`
+(e.g. `--folder gee_snevada --only ecoregion --area sierra.gpkg`) to keep the ecoregions of the study area and
+compare the HFTs with both; such a folder has no study GeoTIFFs, so it cannot be the variables of the HFT model, only
+an area of the similarity (`ECOSIM_AREA = 'gee_snevada/ecoregion'`, see
+[Comparison areas](Similarity-and-landscape-metrics#comparison-areas)).
+
+When the polygons of the ecoregion grid (ecoregions or comparison area) do not contain the whole rectangle of the
+study area, `get_vars_gee.py` also downloads **the study area at the pixel and in the CRS of the ecoregion grid**, to
+`ecoregion/study_area`: the same variables on the same grid lines (always directly, it is small; 149 × 89 pixels for
+Guajares at 100 m). `similarity.py` takes the statistics of the HFTs from it, so that they are measured with the same
+pixel and product as the area they are compared with.
+
 An ecoregion is usually thousands of times bigger than the study area: the
 Guajares study area has 54 km² and its ecoregion (Iberian sclerophyllous and
 semi-deciduous forests) 297 956 km², so a variable of the ecoregion takes
@@ -291,6 +312,7 @@ python3 get_vars_gee.py --list      # variables of the catalog of MonitorEO
 python3 get_vars_gee.py --dry-run   # grids, sizes, ecoregions and number of images
 python3 get_vars_gee.py --use       # download, and set INVARS_FOLDER in config.py
 python3 run_hft.py
+python3 get_vars_gee.py --folder gee_snevada --only ecoregion --area ~/gis/sierra.gpkg   # a comparison area
 ```
 
 Every run first checks that the installed `monitoreo` package (see below) is

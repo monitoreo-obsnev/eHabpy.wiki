@@ -11,7 +11,11 @@
   - [Options (config.py)](HFT-tutorial#step-4-review-configpy)
   - [Running the model](HFT-tutorial#step-6-run-the-model-run_hftpy)
   - [Troubleshooting](HFT-tutorial#troubleshooting)
+- [Similarity and landscape metrics](Similarity-and-landscape-metrics)
+  - [Pixel size](Similarity-and-landscape-metrics#pixel-size-of-the-similarity)
 - [Interpreting the outputs](Interpreting-the-outputs)
 - [How the HFT model works](How-the-HFT-model-works)
+  - [Workflow diagram](How-the-HFT-model-works#a1-workflow-diagram)
+  - [Similarity (A12)](How-the-HFT-model-works#a12-similarity-of-the-hfts-in-the-ecoregion)
 
 [Repository](https://github.com/javimarlop/eHabpy) · [DOI](https://doi.org/10.5281/zenodo.5643271)
