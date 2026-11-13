@@ -435,7 +435,8 @@ all of them. Like the other tables, they are separated by spaces, with a header 
 
 - **`hft_means_<id>_<k>.csv`**: one row per HFT and cut, the matrix of HFTs × variables. The first columns identify
   the HFT and give its size: `label` (unique among areas: `<study area>/<scenario>/<id>/<cut>/HFT<n>`), `study_area`,
-  `scenario`, `id`, `threshold`, `cut`, `suggested` (1 in the suggested cut), `hfts` (number of HFTs of the cut),
+  `scenario`, `id`, `resolution` (pixel size of the variables, in m), `threshold`, `cut`, `suggested` (1 in the
+  suggested cut), `hfts` (number of HFTs of the cut),
   `HFT`, `colour` (that of the maps), `segments`, `pixels`, `area_ha` and `area_pct` (% of the classified area).
   **Every column after `area_pct` is a variable**, with the mean of the pixels of the HFT in its original units.
   The desktop app shows this table in *Results* (without the columns that are the same in every row).
@@ -444,12 +445,26 @@ all of them. Like the other tables, they are separated by spaces, with a header 
   besides `area_ha`, `variable` and `map` (the name of the variable in the other tables, with the folder of
   `INVARS_FOLDER`). Use it for the medians, or for distances between HFTs that take their spread into account.
 
-For the tables of two areas to join, the HFTs must have been made with **the same variables**:
+For the tables of two areas to join, the HFTs must have been made with **the same variables** and **the same pixel
+size**:
 
 - The variables are named after **their files, without the folder** and the extension (`1_NDVI_S2_p95`, not
   `gee_guajares_1_NDVI_S2_p95`), so they match among areas whose variables have the same file names, as the
   downloads of `get_vars_gee.py` (or *Download from MonitorEO* in the app) with the same list of variables do.
   Variables with other names in each area are different columns.
+- **The same pixel size** (`resolution`), and the same products (recipe of `get_vars_gee.py`). With another pixel
+  the variables themselves change: the means of variables that average well (temperature, precipitation,
+  reflectances) hardly do, but those that do not change: the slope of a coarser DEM is lower, the temporal
+  percentiles of each pixel (e.g. NDVI p95) are not the means of those of finer pixels, and mixed pixels soften the
+  extremes. The HFTs change too: the smallest segment is the square root of the number of pixels with data and
+  `SMALL_SEGM_RADIUS` is in pixels, so with 3 times larger pixels the smallest segment covers about 3 times more
+  land, and the HFTs gather the heterogeneity at another scale (fewer, more average HFTs). The spread of the pixels
+  (`sd`, quartiles, `min`, `max` of `hft_stats`) is the most sensitive. Download the variables of every area at the
+  same pixel (the coarsest one, if an area has only coarse data) and run the model again, as `similarity.py` does
+  with the comparison areas. If that cannot be done, compare only the means of `hft_means`, leave out the variables
+  that depend most on the pixel (slope, temporal percentiles) and measure the effect: run one area at both pixel
+  sizes and see how far its HFTs move in the NMDS; if that is as far as the distance between the areas, the
+  comparison cannot tell the landscape from the pixel. The example below warns when the pixel sizes differ.
 - The values are in the original units of the variables: **standardize them after joining the tables** (over the HFTs
   of all the areas together), never in each area on its own, which would remove the differences between the areas.
 - The HFT numbers are labels of each run: use `label` (or `study_area` and `HFT`) to tell the HFTs apart.
@@ -470,7 +485,9 @@ files <- files[!grepl('_previous/', files)]
 tabs <- lapply(files, read.table, header = TRUE, check.names = FALSE)
 # The variables are the columns after area_pct: keep those of every table
 vars <- Reduce(intersect, lapply(tabs, function(d) names(d)[-seq_len(match('area_pct', names(d)))]))
-hfts <- do.call(rbind, lapply(tabs, function(d) d[, c('label', 'study_area', 'cut', 'suggested', 'HFT', 'area_ha', vars)]))
+hfts <- do.call(rbind, lapply(tabs, function(d) d[, c('label', 'study_area', 'resolution', 'cut', 'suggested', 'HFT', 'area_ha', vars)]))
+if (length(unique(hfts$resolution)) > 1)  # see above: compare HFTs made with the same pixel size
+  warning('HFTs made with different pixel sizes (', paste(unique(hfts$resolution), collapse = ', '), ' m)')
 hfts <- hfts[hfts$suggested %in% 1, ]   # e.g. the suggested cut of each area
 x <- scale(hfts[, vars])                # standardized over the HFTs of all the areas together
 rownames(x) <- hfts$label
