@@ -46,6 +46,8 @@ results/<STUDY_AREA>/<SCENARIO>/
 ├── cor_<id>_vars.csv                    its values
 ├── hft_tree_<id>_<k>.png                tree of the HFTs of the five cuts (SIMIL = 3)
 ├── hft_tree_<id>_<k>.csv                HFT of every cut that contains each HFT of p10
+├── hft_means_<id>_<k>.csv               every HFT of every cut: area and mean of each variable
+├── hft_stats_<id>_<k>.csv               every HFT of every cut and variable: statistics of its pixels
 └── p10/ p25/ p50/ p75/ p90/             one folder per cut of the tree (SIMIL = 3; otherwise
     │                                    these files are directly in <SCENARIO>/;
     │                                    <cut>_optim in the file names of the suggested cut)
@@ -425,6 +427,71 @@ In the example the three vegetation indices point together along PC1 (they
 carry the same information), with the green HFT on their side, and
 temperature points towards HFTs 4 and 2.
 
+## Tables of the HFTs, to compare study areas (`hft_means_<id>_<k>.csv`, `hft_stats_<id>_<k>.csv`)
+
+Two tables in the folder of the scenario with the HFTs of **all the cuts**, made to join the HFTs of several study
+areas (or scenarios) and compare them with multivariate statistics, e.g. an NMDS or a hierarchical tree of the HFTs of
+all of them. Like the other tables, they are separated by spaces, with a header and `NA` for missing values.
+
+- **`hft_means_<id>_<k>.csv`**: one row per HFT and cut, the matrix of HFTs × variables. The first columns identify
+  the HFT and give its size: `label` (unique among areas: `<study area>/<scenario>/<id>/<cut>/HFT<n>`), `study_area`,
+  `scenario`, `id`, `threshold`, `cut`, `suggested` (1 in the suggested cut), `hfts` (number of HFTs of the cut),
+  `HFT`, `colour` (that of the maps), `segments`, `pixels`, `area_ha` and `area_pct` (% of the classified area).
+  **Every column after `area_pct` is a variable**, with the mean of the pixels of the HFT in its original units.
+  The desktop app shows this table in *Results* (without the columns that are the same in every row).
+- **`hft_stats_<id>_<k>.csv`**: one row per HFT, cut and variable, with the statistics of its pixels in the original
+  units: `n` (pixels with data), `mean`, `sd`, `min`, `q1`, `median`, `q3` and `max` (the quartiles of the boxplots),
+  besides `area_ha`, `variable` and `map` (the name of the variable in the other tables, with the folder of
+  `INVARS_FOLDER`). Use it for the medians, or for distances between HFTs that take their spread into account.
+
+For the tables of two areas to join, the HFTs must have been made with **the same variables**:
+
+- The variables are named after **their files, without the folder** and the extension (`1_NDVI_S2_p95`, not
+  `gee_guajares_1_NDVI_S2_p95`), so they match among areas whose variables have the same file names, as the
+  downloads of `get_vars_gee.py` (or *Download from MonitorEO* in the app) with the same list of variables do.
+  Variables with other names in each area are different columns.
+- The values are in the original units of the variables: **standardize them after joining the tables** (over the HFTs
+  of all the areas together), never in each area on its own, which would remove the differences between the areas.
+- The HFT numbers are labels of each run: use `label` (or `study_area` and `HFT`) to tell the HFTs apart.
+- Choose a comparable level of detail in each area, e.g. the suggested cut of each one (`suggested == 1`) or the
+  cuts with a similar number of HFTs (`hfts`).
+- The names of the variables may start with a digit: in R read the tables with `check.names = FALSE` (otherwise
+  `1_NDVI_S2_p95` becomes `X1_NDVI_S2_p95`); in Python, `pandas.read_csv(f, sep = ' ')`.
+
+An example in R with `vegan` (installed with eHabitat+), run from `segm_optim`, that joins the HFTs of the suggested
+cut of every study area and scenario in `results`, keeps the variables that all of them have and draws an NMDS and a
+hierarchical tree (Ward) of the Euclidean distances between them:
+
+```r
+library(vegan)
+# The hft_means tables of the study areas to compare (here every one in results/, without the _previous runs)
+files <- list.files('results', pattern = '^hft_means_.*\\.csv$', recursive = TRUE, full.names = TRUE)
+files <- files[!grepl('_previous/', files)]
+tabs <- lapply(files, read.table, header = TRUE, check.names = FALSE)
+# The variables are the columns after area_pct: keep those of every table
+vars <- Reduce(intersect, lapply(tabs, function(d) names(d)[-seq_len(match('area_pct', names(d)))]))
+hfts <- do.call(rbind, lapply(tabs, function(d) d[, c('label', 'study_area', 'cut', 'suggested', 'HFT', 'area_ha', vars)]))
+hfts <- hfts[hfts$suggested %in% 1, ]   # e.g. the suggested cut of each area
+x <- scale(hfts[, vars])                # standardized over the HFTs of all the areas together
+rownames(x) <- hfts$label
+# NMDS of the Euclidean distances between the HFTs, with the variables fitted as vectors
+nmds <- metaMDS(dist(x), k = 2, trymax = 50)
+fit <- envfit(nmds, as.data.frame(x))
+area <- factor(hfts$study_area)
+plot(nmds, type = 'n', main = sprintf('NMDS of the HFTs (stress %.2f)', nmds$stress))
+points(nmds, col = as.integer(area), pch = 19)
+text(nmds, labels = hfts$HFT, pos = 3, cex = 0.8)
+plot(fit, col = 'grey30')
+legend('topright', levels(area), col = seq_along(levels(area)), pch = 19)
+# Hierarchical tree of the HFTs (Ward)
+tree <- hclust(dist(x), method = 'ward.D2')
+plot(tree, labels = paste(hfts$study_area, hfts$HFT), cex = 0.7)
+```
+
+HFTs of different areas that fall together in the NMDS, or join low in the tree, have similar means of the
+variables. Other distances work on the same matrix, e.g. `vegdist(hfts[, vars], 'gower')`, which rescales each
+variable to its range among all the HFTs.
+
 ## Putting it together
 
 A practical order to read the results of one ID:
@@ -447,6 +514,8 @@ A practical order to read the results of one ID:
    follow.
 7. With the similarity of that cut (`similarity.py`, below): which HFTs have much similar land in their ecoregion
    (high `HSR`) and which are rare (low `HSR`, few small patches), and the THDI of the study area.
+8. To compare the HFTs with those of other study areas made with the same variables, join their
+   [`hft_means_<id>_<k>.csv`](#tables-of-the-hfts-to-compare-study-areas-hft_means_id_kcsv-hft_stats_id_kcsv).
 
 ## Similarity in the ecoregion (`hri_results.csv`)
 
