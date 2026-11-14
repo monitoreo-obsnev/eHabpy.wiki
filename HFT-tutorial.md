@@ -289,8 +289,13 @@ unless the variable gives its own. Each variable is one of:
 | Keys | Variable |
 |---|---|
 | `index`, `sensor` | a variable of the catalog of MonitorEO (`python3 get_vars_gee.py --list`); `collection` chooses one when the catalog has several for that variable and sensor (e.g. `MODIS/061/MYD13Q1`, Aqua, instead of MOD13Q1, Terra) |
-| `collection`, `band` | another image collection of Earth Engine, e.g. `IDAHO_EPSCOR/TERRACLIMATE` and `pr`; optional `scale` and `offset` of the band |
-| `image`, `band` | a fixed image, or a collection of tiles that are mosaicked (e.g. `COPERNICUS/DEM/GLO30_2024_1`); optional `scale`, `offset` and `terrain: slope` or `aspect` (degrees) |
+| `collection`, `band` | another image collection of Earth Engine, e.g. `IDAHO_EPSCOR/TERRACLIMATE` and `pr`; optional `scale` and `offset` of the band and `unit` of its values (in UDUNITS, e.g. `mm`, `degC`, `g kg-1`) |
+| `image`, `band` | a fixed image, or a collection of tiles that are mosaicked (e.g. `COPERNICUS/DEM/GLO30_2024_1`); optional `scale`, `offset`, `unit` and `terrain: slope` or `aspect` (degrees) |
+
+The images and collections of the [GEE Community Catalog](https://gee-community-catalog.org) go in the same way, by
+their ID, e.g. `{image: projects/soilgrids-isric/soc_mean, band: soc_0-5cm_mean, scale: 0.1, unit: g kg-1}` (organic
+carbon of the topsoil of SoilGrids, in g/kg). `monitoreo community` lists them by theme and `monitoreo asset ID` shows
+the bands of one; the catalog does not give their units or scale: read them in the page of each dataset.
 
 and these options:
 

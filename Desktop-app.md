@@ -206,6 +206,19 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
 - The recipe (period, season, quality filters of MonitorEO, land cover mask, variables and metrics) starts as that of
   `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
   grids, their sizes and the number of images without downloading anything.
+- **Variables of the recipe**: **Add from the catalog…** (the variables of MonitorEO), **Other collection or image…**
+  (any image or collection of images of Earth Engine by its ID, e.g. of its [data
+  catalog](https://developers.google.com/earth-engine/datasets)) and **GEE Community Catalog…** (the images and
+  collections of images of the [GEE Community Catalog](https://gee-community-catalog.org), shared by the community of
+  Earth Engine: about a thousand, by theme or searching their title, ID, provider or tags, from the copy of its index in
+  MonitorEO). **Read** asks Earth Engine what the ID is (only its metadata: nothing is computed; the first time it
+  connects with the account above): its bands, whether it is a fixed image or a collection with dates, and the scale,
+  offset and unit of the band when its record gives them, with its title, provider, licence and page. The GEE Community
+  Catalog does not give the units or the scale of the bands: read them in the page of the dataset and write them in
+  *Scale and offset* and *Unit* (in UDUNITS, e.g. `g kg-1`). A collection is aggregated over the period of the recipe or
+  over *its own* (e.g. a dataset of other years: the dialog warns when its first image is after the end of the
+  period). The pixel filters of MonitorEO are only for the variables of its catalog; the land cover mask applies to
+  every variable.
 - **Land cover mask** (section *Period and quality*): the pixels of some land covers are left out of every variable
   (no data). Choose the land cover map (ESA WorldCover, Dynamic World, CORINE Land Cover, only in Europe, or MODIS
   MCD12Q1), the year of the map, any of those available (ESA WorldCover 2020 and 2021; Dynamic World every year since
