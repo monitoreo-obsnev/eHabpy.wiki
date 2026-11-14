@@ -18,4 +18,4 @@
   - [Workflow diagram](How-the-HFT-model-works#a1-workflow-diagram)
   - [Similarity (A12)](How-the-HFT-model-works#a12-similarity-of-the-hfts-in-the-ecoregion)
 
-[Repository](https://github.com/javimarlop/eHabpy) · [DOI](https://doi.org/10.5281/zenodo.5643271)
+[Repository](https://github.com/javimarlop/eHabpy) · [DOI](https://doi.org/10.5281/zenodo.595844)

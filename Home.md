@@ -14,7 +14,7 @@ is compared with the rest of its ecoregion (Mahalanobis distance of every pixel 
 which gives maps of similarity, the similar areas and their landscape metrics, and the indices of habitat diversity
 of the study area (THDI).
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.5643271.svg)](https://doi.org/10.5281/zenodo.5643271)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.595844.svg)](https://doi.org/10.5281/zenodo.595844)
 
 ## Contents
 
@@ -89,7 +89,8 @@ flowchart TD
 
 ## How to cite
 
-Cite eHabitat+ with its DOI, https://doi.org/10.5281/zenodo.5643271, and the paper in
+Cite eHabitat+ with the DOI of all its versions, https://doi.org/10.5281/zenodo.595844 (it leads to the last one; each release
+has its own DOI in Zenodo), and the paper in
 [Ecological Informatics](https://www.sciencedirect.com/science/article/pii/S157495412300119X).
 When the input variables come from MonitorEO, cite it too: Observatorio de Cambio Global de Sierra Nevada (2026).
 MonitorEO [Software]. Zenodo. https://doi.org/10.5281/zenodo.23814894
