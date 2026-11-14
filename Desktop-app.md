@@ -203,9 +203,19 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
 - **My Earth Engine account**: write your Google Cloud project registered in Earth Engine and press
   **Authenticate…** once on each computer (it opens the web browser). With it the large grids (the ecoregions) can be
   exported through Google Drive.
-- The recipe (period, season, quality filters of MonitorEO, ESA WorldCover classes set to no data, variables and
-  metrics) starts as that of `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
+- The recipe (period, season, quality filters of MonitorEO, land cover mask, variables and metrics) starts as that of
+  `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
   grids, their sizes and the number of images without downloading anything.
+- **Land cover mask** (section *Period and quality*): the pixels of some land covers are left out of every variable
+  (no data). Choose the land cover map (ESA WorldCover, Dynamic World, CORINE Land Cover, only in Europe, or MODIS
+  MCD12Q1), the year of the map, any of those available (ESA WorldCover 2020 and 2021; Dynamic World every year since
+  2016; CORINE 1990, 2000, 2006, 2012 and 2018; MODIS 2001 to 2025; the one closest to the end of the period is
+  chosen first), and the land covers to leave out: water, trees, grassland, wetlands, cropland, shrubland, built-up,
+  bare ground, snow and ice. They are the same for every map (the table of correspondences of MonitorEO), so they stay
+  when the map changes; hovering one shows the classes of the chosen map that it takes, and the note below lists the
+  classes left out. A pixel is left out when those land covers cover half of it or more, and where the map has no
+  data. A recipe with the option of before (`exclude_landcover`, classes of ESA WorldCover 2021) is shown as the land
+  covers of ESA WorldCover 2021 that have those classes, with a warning.
 - **Area of the grid** (section *Ecoregion or comparison area*): *RESOLVE ecoregions that the study area touches* (the default) or *A
   comparison area (vector file)*: a GeoPackage, shapefile or GeoJSON (and its layer, if it has several) whose
   polygons are the area of the second grid, inside or outside the study area. When the ecoregions or the comparison

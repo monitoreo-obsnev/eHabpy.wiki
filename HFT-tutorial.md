@@ -274,7 +274,7 @@ ecoregion:
 period: ['2018-01-01', '2021-12-31']
 season: null                       # e.g. ['06-01', '09-30']: only those days of each year
 quality: {clouds: true, water: true, snow: true, aerosols: true, cloud_score: 0.6, scene_clouds: null}
-exclude_landcover: []              # ESA WorldCover classes set to NoData, e.g. [40, 50, 80]
+where: null                        # land cover mask, e.g. {landcover: CORINE, year: 2018, exclude: [water, built]}
 variables:
   - {index: NDVI, sensor: Sentinel-2, metric: [p95, p5]}
   - {index: LSWI, sensor: Sentinel-2, metric: median}
@@ -283,7 +283,7 @@ variables:
   - {name: precip, image: WORLDCLIM/V1/BIO, band: bio12}
 ```
 
-`period`, `season`, `quality` and `exclude_landcover` apply to every variable
+`period`, `season`, `quality` and `where` apply to every variable
 unless the variable gives its own. Each variable is one of:
 
 | Keys | Variable |
@@ -300,7 +300,7 @@ and these options:
 | `temporal` | `period` (default): the metric over all the images of the period. `annual`: the metric of each year (or season of each year) and then `interannual` between the years. `monthly` or `16-day`: the metric of each month (or 16 days), `interannual` between the years of each month of the year, and the mean of the months (the *interannual mean* of MonitorEO) |
 | `interannual` | metric between the years (default `mean`) |
 | `quality` | the pixel filters of MonitorEO, all on by default: `clouds` (clouds and shadows), `water`, `snow` and `aerosols` (high aerosol content) remove from every image the pixels flagged by the QA bands of the catalog of MonitorEO: `SCL` for Sentinel-2 (except its clouds, see `cloud_score`), `QA_PIXEL` and `SR_QA_AEROSOL` (Landsat 8 and 9) for Landsat and the QA bands of each MODIS product. Sentinel-2 has no aerosol band. `true`, `false` or `auto` (on, except for the variables that measure what the filter removes: NDWI, Chl-a and NDCI for `water`, NDSI for `snow`, ARSL for `aerosols`; `get_vars_gee.py` warns when one of these filters is on). `cloud_score` (default 0.6) is the minimum Cloud Score+ (`cs_cdf`) of a clear Sentinel-2 pixel; `null` uses the cloud classes of `SCL` instead, as MonitorEO. In the Guajares example Cloud Score+ gave a p5 of NDVI closer to the reference (r = 0.981 against 0.953 with `SCL`), and the same for p95 of NDVI and the median of LSWI (0.954 and 0.946 against 0.955 and 0.950). `scene_clouds` leaves out the Sentinel-2 and Landsat scenes with more cloud cover (%) |
-| `exclude_landcover` | classes of ESA WorldCover 2021 set to NoData (10 trees, 20 shrubs, 30 grassland, 40 crops, 50 built-up, 60 bare, 70 snow, 80 water, 90 wetland, ...), like the mask of water, urban areas and crops of the Guajares variables |
+| `where` | the land cover mask of MonitorEO: the pixels of some land covers set to NoData after a land cover map of a year, `{landcover: CORINE, year: 2018, exclude: [water, built]}`, like the mask of water, urban areas and crops of the Guajares variables. `landcover` is `WorldCover` (ESA WorldCover, 10 m, 2020 and 2021), `DynamicWorld` (Dynamic World, 10 m, every year since 2016: the most frequent class of the year), `CORINE` (CORINE Land Cover, 100 m, Europe: 1990, 2000, 2006, 2012, 2018) or `MODIS` (MCD12Q1, 500 m, 2001–2025); `year` one of its years (default its last); `exclude` the land covers to leave out, the same for every map: `water`, `trees`, `grassland`, `wetland`, `cropland`, `shrubland`, `built`, `bare`, `snow` (`monitoreo landcover --map CORINE` lists the classes of a map in each one). A pixel is left out when those land covers cover half of it or more, and where the map has no data (CORINE outside Europe). `where` can also be a list with conditions on variables of the catalog, e.g. `{variable: ELEVATION, sensor: Copernicus, min: 1500}`. The option of before, `exclude_landcover: [40, 50, 80]` (classes of ESA WorldCover 2021), still works |
 | `resample` | `auto` (default: bilinear when the pixels of the data are bigger than the output pixels, e.g. MODIS at 10 m), `nearest`, `bilinear` or `bicubic` |
 | `aggregate` | for fixed images on output pixels more than twice as big as theirs: `auto` or `mean` (default: mean of the pixels of the data inside each output pixel, e.g. the mean of the 30 m slopes in 100 m) or `none` |
 | `name` | name of the file (default `<index>_<sensor>_<metric>`, e.g. `NDVI_S2_p95`) |
