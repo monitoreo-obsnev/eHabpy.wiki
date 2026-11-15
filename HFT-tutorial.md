@@ -302,6 +302,13 @@ before and a period after a fire, so they are not variables of a recipe (the app
 `python3 get_vars_gee.py --dry-run` (or the app, while the recipe is edited) says which variable of the recipe fails
 and why.
 
+With `collection` or `image`, `band` can be a list of bands with `band_reducer: sum` or `mean`, which combines them
+into one value on each pixel (monitoreo 0.3.50 or later), e.g. the annual precipitation of OpenLandMap (about 1 km, a
+climatology of 2007–2018 that averages WorldClim, CHELSA Climate, IMERG and SM2RAIN-ASCAT), the sum of its 12 monthly
+bands: `{name: PRECIP_OLM, image: OpenLandMap/CLM/CLM_PRECIPITATION_SM2RAIN_M/v01, band: [jan, feb, mar, apr, may, jun,
+jul, aug, sep, oct, nov, dec], band_reducer: sum, unit: mm}`. Its coarser sources smooth the relief: in Sierra Nevada
+(Spain) it goes from 379 to 706 mm, and BIO12 of WorldClim from 349 to 1308 mm.
+
 The images and collections of the [GEE Community Catalog](https://gee-community-catalog.org) go in the same way, by
 their ID, e.g. `{image: projects/soilgrids-isric/soc_mean, band: soc_0-5cm_mean, scale: 0.1, unit: g kg-1}` (organic
 carbon of the topsoil of SoilGrids, in g/kg). `monitoreo community` lists them by theme and `monitoreo asset ID` shows
@@ -393,9 +400,10 @@ How the variables are computed:
   Engine reads the bands from its pyramids, i.e. averaged over the output
   pixel: the NDVI of a 1 km pixel is the NDVI of its mean reflectances, not the
   mean of its 10 m NDVI.
-- There is no TWI in Earth Engine: download the DEM (`image:
-  COPERNICUS/DEM/GLO30_2024_1`, `band: DEM`) and compute it in GRASS (`r.topidx`), or
-  leave it out.
+- The topographic wetness index is in the catalog of MonitorEO since monitoreo
+  0.3.50 (`index: TWI`, `sensor: MERIT Hydro`, 90 m, a fixed layer). For a finer
+  one, download the DEM (`image: COPERNICUS/DEM/GLO30_2024_1`, `band: DEM`) and
+  compute it in GRASS (`r.topidx`).
 
 The code that computes and downloads the variables is the Python package of
 MonitorEO, `monitoreo`

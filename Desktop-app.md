@@ -255,14 +255,20 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
   (search)* searches by words in English, optionally only among the datasets over the study area and, the
   collections, with images in the period of the recipe; it searches a dated copy of the index of the catalog in
   MonitorEO, so the newest datasets may be missing, and finding a dataset does not make it suitable: check its
-  resolution, method and licence on its page) and **GEE Community Catalog…** (the images and
+  resolution, method and licence on its page; its *Source* *Ready to use* has data already set: the annual
+  precipitation of OpenLandMap, about 1 km, a climatology of 2007–2018 that averages WorldClim, CHELSA Climate, IMERG
+  and SM2RAIN-ASCAT, the sum of its 12 monthly bands, which **Add from the catalog…** also offers with the
+  precipitation of the catalog, PRECIP and BIO12) and **GEE Community Catalog…** (the images and
   collections of images of the [GEE Community Catalog](https://gee-community-catalog.org), shared by the community of
   Earth Engine: about a thousand, by theme or searching their title, ID, provider or tags, from the copy of its index in
   MonitorEO). **Read** asks Earth Engine what the ID is (only its metadata: nothing is computed; the first time it
   connects with the account above): its bands, whether it is a fixed image or a collection with dates, and the scale,
   offset and unit of the band when its record gives them, with its title, provider, licence and page. The GEE Community
   Catalog does not give the units or the scale of the bands: read them in the page of the dataset and write them in
-  *Scale and offset* and *Unit* (in UDUNITS, e.g. `g kg-1`). A collection is aggregated over the period of the recipe or
+  *Scale and offset* and *Unit* (in UDUNITS, e.g. `g kg-1`). *Band* takes several bands separated by commas (*All*
+  writes every one), and *Combine the bands* turns them into one value on each pixel, their sum (e.g. 12 monthly bands
+  into the annual total) or their mean (e.g. the depths of a soil), with MonitorEO 0.3.50 or later. A collection is
+  aggregated over the period of the recipe or
   over *its own* (e.g. a dataset of other years: the dialog warns when its first image is after the end of the
   period). The pixel filters of MonitorEO are only for the variables of its catalog; the land cover mask applies to
   every variable.
