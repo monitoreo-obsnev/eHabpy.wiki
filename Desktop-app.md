@@ -251,7 +251,11 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
   CF; and the RBR and the RdNBR, which compare a period before and a period after a fire, are not variables of a
   recipe: they lead to the [burned area](#areas-from-monitoreo)), **Other collection or image…**
   (any image or collection of images of Earth Engine by its ID, e.g. of its [data
-  catalog](https://developers.google.com/earth-engine/datasets)) and **GEE Community Catalog…** (the images and
+  catalog](https://developers.google.com/earth-engine/datasets), which its *Source* *Earth Engine data catalog
+  (search)* searches by words in English, optionally only among the datasets over the study area and, the
+  collections, with images in the period of the recipe; it searches a dated copy of the index of the catalog in
+  MonitorEO, so the newest datasets may be missing, and finding a dataset does not make it suitable: check its
+  resolution, method and licence on its page) and **GEE Community Catalog…** (the images and
   collections of images of the [GEE Community Catalog](https://gee-community-catalog.org), shared by the community of
   Earth Engine: about a thousand, by theme or searching their title, ID, provider or tags, from the copy of its index in
   MonitorEO). **Read** asks Earth Engine what the ID is (only its metadata: nothing is computed; the first time it
@@ -262,6 +266,26 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
   over *its own* (e.g. a dataset of other years: the dialog warns when its first image is after the end of the
   period). The pixel filters of MonitorEO are only for the variables of its catalog; the land cover mask applies to
   every variable.
+- **Metrics and between years**: the metrics of the images of each pixel (one file each) and, with an *Annual*,
+  *Monthly* or *Every 16 days* aggregation, the metric between the years: mean, median, min, max, std, the
+  percentiles p10, p25, p75 and p90 and, with MonitorEO 0.3.46 or later, `cv`, the coefficient of variation
+  (100 × standard deviation / mean, in %). A metric between years of a recipe written by hand that is not in the list
+  stays when the recipe is saved. Two shortcuts of **Add from the catalog…** give the attributes of the functioning of
+  ecosystems that a CV measures:
+  - **Seasonality (seasonal CV)**: `temporal: annual`, `metric: cv`, `interannual: mean`, the CV of the images of each
+    year, then the mean of the years. It is the CV of all the valid images of each year, not of monthly composites as
+    in the literature of ecosystem functional types (e.g. [Alcaraz-Segura et al., 2013](https://doi.org/10.3390/rs5010127)), so the season with more clear
+    images (summer, where winters are cloudy or snowy) weighs more; with a season in the recipe, it is the CV within
+    that season. Not for the snow and cloud frequencies (SCF, CF), which only take the mean.
+  - **Interannual variability (CV)**: `temporal: annual`, `metric: mean`, `interannual: cv`, the CV of the annual means:
+    how stable the variable is from one year to another. With few years it is unstable (its relative error is about
+    1/√(2n): about 25 % with the 8 years of Sentinel-2); MODIS (since 2000) or Landsat suit it better.
+
+  The CV only has a meaning for a variable with a true zero and positive values (precipitation, NDVI of vegetation,
+  albedo): the dialog warns when it is chosen for a temperature in °C or an index that crosses 0 (NDWI, LSWI, NDSI,
+  NBR, NDCI), whose mean can be near 0. CV layers have long tails: a `CLIP_PERCENTILE` above 0 in the HFT model helps,
+  and `cor_<id>_vars.png` shows whether the CV repeats the gradient of the mean. With an older MonitorEO the CV does not
+  show, and a recipe with it is marked: press **Update MonitorEO**.
 - **Land cover mask** (section *Period and quality*): the pixels of some land covers are left out of every variable
   (no data). Choose the land cover map (ESA WorldCover, Dynamic World, CORINE Land Cover, only in Europe, or MODIS
   MCD12Q1), the year of the map, any of those available (ESA WorldCover 2020 and 2021; Dynamic World every year since
@@ -276,8 +300,8 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
   within some values (all the conditions at once), e.g. the elevation above 1500 m or the annual precipitation of
   TerraClimate (its sum of each year, the mean between years) below 600 mm; the others are no data in every variable of
   both grids. A variable with dates is aggregated over the period and season of each variable, or over its own period,
-  with the metric chosen (the mean by default); the fixed layers have no dates. In the recipe they go with the land
-  cover mask in `where`.
+  with the metric chosen (the mean by default; a CV is in %); the fixed layers have no dates. In the recipe they go
+  with the land cover mask in `where`.
 - **True colour of the study area** (under the variables): the red, green and blue reflectance of the same images and
   pixels as a variable of the recipe of Sentinel-2 or Landsat (or the cloud frequency of MODIS), with its period,
   season, pixel filters and conditions, aggregated with a metric (median by default; also mean, min, max, the colour of

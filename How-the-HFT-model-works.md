@@ -497,6 +497,12 @@ The **cophenetic correlation** of the tree, shown in the dendrogram plot, is
 computed against the Euclidean distances between the segments in the
 variables of the method (`z` or `f`).
 
+The **silhouette width** of every segment (Rousseeuw, 1987), and its mean in
+every cut and HFT weighted by area, measure how distinct the HFTs are, always
+on the distances between the `z` of the segments (also with `'ward'`, so that
+the methods can be compared): see
+[Silhouette of the HFTs](Interpreting-the-outputs#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng).
+
 ### Test with the Guajares data
 
 The methods were compared with the segments of the thresholds 0.3, 0.4, 0.5
@@ -629,6 +635,13 @@ compact HFTs but, by construction, less separable ones.
   [Variance explained by the HFTs](Interpreting-the-outputs#variance-explained-by-the-hfts-r2_id_hftspng)).
 - **Dendrogram**: the tree of A6 with `rect.hclust()` boxes for the HFTs of
   the cut; the subtitle is the cophenetic correlation.
+- **Silhouette**: with `D` the Euclidean distances between the `z` of the
+  segments, `a` the mean of `D` to the other segments of the HFT, `b` the
+  smallest mean of `D` to the segments of another HFT and `s = (b - a) / max(a, b)`
+  (0 for a segment alone in its HFT; Rousseeuw, 1987, as `cluster::silhouette`
+  of R), computed with `rowsum()` of `D` by HFT. The mean of a cut or an HFT
+  weights `s` by the pixels of each segment. Each bar of the plot is as thick
+  as the area of its segment.
 - **Tree of the HFTs of the cuts**: for every two consecutive cuts, the area
   shared by each HFT of the upper cut and each HFT of the lower one (the
   pixels of the segments that are in both, times the area of a pixel), which
@@ -923,6 +936,9 @@ of the similarity. HFTs without `HSR` (too few pixels, no similar pixels) are le
 - Martínez-López, J., Bertzky, B., Robuchon, M., Bonet, F. J., & Dubois, G. (2023). Assessing habitat diversity and
   potential areas of similarity across protected areas globally. *Ecological Informatics*, 75, 102090.
   https://doi.org/10.1016/j.ecoinf.2023.102090
+- Kaufman, L., & Rousseeuw, P. J. (1990). *Finding Groups in Data: An
+  Introduction to Cluster Analysis*. Wiley.
+  https://doi.org/10.1002/9780470316801
 - Murtagh, F., & Legendre, P. (2014). Ward's hierarchical agglomerative
   clustering method: which algorithms implement Ward's criterion? *Journal of
   Classification*, 31, 274-295.

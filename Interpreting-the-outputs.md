@@ -20,15 +20,16 @@ and `pandas.read_csv(f, sep = ' ')` in Python.
 | Plot | Its `.csv` |
 |---|---|
 | `<id>_moran_var_mean.png` | Per threshold: segments, Moran's I and variance (relative and rescaled), score of `THRESHOLD_METHOD`, the rescaled score drawn, the selected threshold and the crossing point (methods `crossing`). |
-| `r2_<id>_hfts.png` | R² by threshold and number of HFTs, with the curve of the selected threshold, its bend and the cuts drawn on it. |
+| `r2_<id>_hfts.png` | R² and silhouette (not drawn) by threshold and number of HFTs, with the curve of the selected threshold, its bend and the cuts drawn on it. |
 | `cor_<id>_vars.png` | The correlation matrix (the plot draws its lower triangle). |
-| `hft_tree_<id>_<k>.png` | HFT of each cut for every HFT of `p10`, with area, colour, position and R² of each cut, and the suggested cut. |
+| `hft_tree_<id>_<k>.png` | HFT of each cut for every HFT of `p10`, with area, colour, position, R² and silhouette of each cut, and the suggested cut. |
 | `map_<id>_<k>_<cut>_segms_hclust.png` | One row per segment: `segm_id`, HFT, area (ha), colour and centroid (the polygons are the shapefile `park_segm_..._class.shp` of the same folder; the outline of the study area is the file of `pa/`). |
 | `radarplot_<id>_<k>_<cut>_segms_mean.png` | HFT × variable: the value of the HFT (mean of the `STAT_AGG` of its segments) and the relative value 0-1 drawn, with the position of its axis. |
 | `boxplot_<id>_<k>_<cut>_hft_pixels.png` | HFT × variable: number of pixels, whiskers, quartiles, median and number of outliers (not the pixels themselves, which are the rasters of `inVars` under the HFT map), with the area of each HFT. |
 | `heatmap_<id>_<k>_<cut>_hft_profiles.png` | HFT × variable: median, its standardised value (the colour), and the eta² of each variable, in the order of the rows and columns. |
 | `pca_biplot_<id>_<k>_<cut>_hft.png` | Variance of each axis; the HFT centroids with their ellipses (semi-axes and angle); the arrows of the variables as drawn and their loadings. |
 | `hclust_<id>_<k>_<cut>_segms_mean.png` | The dendrogram: its merges (R convention of `hclust`: negative numbers are segments) with their heights, and every leaf in the order of the plot with its segment and HFT. |
+| `silhouette_<id>_<k>_<cut>_segms.png` | One row per segment, from top to bottom: `segm_id`, HFT, colour, area (ha), silhouette width, `neighbour` (the other HFT whose segments are closest on average), its bar (`ymin`, `ymax`, in ha from the top) and `label_y` (the label of its HFT), and the mean silhouette width of its HFT (`hft_silhouette`) and of all the segments (`mean_silhouette`). |
 | `sim_maps_<id>.png`, `sim_metrics_<id>.png` | See [Similarity in the ecoregion](#similarity-in-the-ecoregion-hri_resultscsv) below. |
 
 ## Where the results are
@@ -41,12 +42,12 @@ results/<STUDY_AREA>/<SCENARIO>/
 ├── <id>_optim_thresholds.csv            Moran's I, variance and score of every threshold
 ├── r2_<id>_hfts.png                     variance explained by the HFTs, by number of HFTs
 ├── r2_<id>_hfts.csv                     its values, for every threshold and number of HFTs
-├── r2_<id>_cuts.csv                     variance explained by the HFTs of each cut
+├── r2_<id>_cuts.csv                     variance explained and silhouette of the HFTs of each cut
 ├── cor_<id>_vars.png                    correlation between the variables
 ├── cor_<id>_vars.csv                    its values
 ├── hft_tree_<id>_<k>.png                tree of the HFTs of the five cuts (SIMIL = 3)
 ├── hft_tree_<id>_<k>.csv                HFT of every cut that contains each HFT of p10
-├── hft_means_<id>_<k>.csv               every HFT of every cut: area and mean of each variable
+├── hft_means_<id>_<k>.csv               every HFT of every cut: area, silhouette and mean of each variable
 ├── hft_stats_<id>_<k>.csv               every HFT of every cut and variable: statistics of its pixels
 └── p10/ p25/ p50/ p75/ p90/             one folder per cut of the tree (SIMIL = 3; otherwise
     │                                    these files are directly in <SCENARIO>/;
@@ -54,6 +55,7 @@ results/<STUDY_AREA>/<SCENARIO>/
     ├── park_segm_<id>_<k>_<cut>_class.shp    HFT polygons (with .dbf, .shx, .prj)
     ├── map_<id>_<k>_<cut>_segms_hclust.png   HFT map
     ├── hclust_<id>_<k>_<cut>_segms_mean.png  classification tree
+    ├── silhouette_<id>_<k>_<cut>_segms.png   silhouette of the segments by HFT
     ├── radarplot_<id>_<k>_<cut>_segms_mean.png  relative profile of the HFTs
     ├── boxplot_<id>_<k>_<cut>_hft_pixels.png    pixel values of each variable by HFT
     ├── heatmap_<id>_<k>_<cut>_hft_profiles.png  median of each variable by HFT
@@ -234,21 +236,77 @@ vary mostly between neighbouring pixels: in `r2_<id>_cuts.csv` the R² of
 the vegetation and water indices, and 0.11 and 0.02 for slope and TWI.
 
 - `r2_<id>_hfts.csv`: one row per threshold and number of HFTs, with
-  `threshold`, `segments`, `r2_segments`, `hfts`, `r2` (mean) and the R² of
-  every variable.
+  `threshold`, `segments`, `r2_segments`, `hfts`, `r2` (mean), `silhouette`
+  (the mean [silhouette width](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of the same HFTs) and the R² of
+  every variable, then what the plot marks: `selected`, `bend`, `cut`, `cut_r2`, `cut_silhouette` and
+  `suggested`.
 - `r2_<id>_cuts.csv`: one row per cut of the selected threshold, with `cut`,
   `hfts`, `r2`, `r2_share` (its R² over the R² of the segments: the part of
-  the information of the segments that the HFTs keep), `suggested` (1 for the
+  the information of the segments that the HFTs keep), `silhouette` (the mean
+  [silhouette width](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of the segments), `suggested` (1 for the
   suggested cut) and the R² of every variable.
 
 They are computed from the pixel values of `../inVars` (skipped if the files
 are not there), so they are exact with `STAT_AGG = 'mean'` and `'median'`
 (see [A7](How-the-HFT-model-works#a7-how-the-figures-are-computed)).
 
+## Silhouette of the HFTs (`silhouette_<id>_<k>_<cut>_segms.png`)
+
+<img src="images/silhouette_p25.png" width="640" alt="Silhouette widths of the 97 segments in the 8 HFTs of the cut p25, mean 0.27">
+
+How well each segment fits its HFT. The silhouette width of a segment (Rousseeuw, 1987) compares `a`, its mean
+distance to the other segments of its HFT, with `b`, its mean distance to the segments of the closest other HFT (its
+*neighbour*):
+
+```math
+s = \frac{b - a}{\max(a, b)}
+```
+
+from -1 to 1. Near 1, the segment is much closer to its own HFT than to any other; near 0, it lies between two HFTs;
+negative, it is on average closer to the segments of its neighbour than to those of its own HFT. A segment alone in
+its HFT gets 0. The distances are Euclidean between the standardised statistics of the segments (`z` of
+[A6](How-the-HFT-model-works#a6-classification-of-the-segments-into-hfts): the mean of each variable in the segment,
+or its median with `STAT_AGG = 'median'`, divided by the standard deviation of the pixels, with the values clipped by
+`CLIP_PERCENTILE` when it is above 0). They are the same with every `CLASS_METHOD`, also `'ward'`, so that the methods
+can be compared. The mean silhouette width of a cut, and that of each HFT, weights each segment by its area.
+
+- **Bars**: one per segment, from 0 to its width and as thick as its area, so the dashed line (the mean of the cut)
+  is the visual mean of the bars. The HFTs go from top to bottom in the order of the legends, with their colours of
+  the maps; within an HFT, from the widest segment to the narrowest.
+- **Labels**: each HFT with its mean width and its number of segments.
+
+The figure is the cut `p25` of the Guajares data run with `CLASS_METHOD = 'ward_area'` (threshold 0.7, 97 segments),
+not with the options of the other figures of this page.
+
+- **Which HFTs are distinct**: an HFT with a low mean width (HFT 2, 0.19, in the example) overlaps others, and its
+  segments with negative widths are closer to the segments of another HFT: the column `neighbour` of the `.csv` says
+  which one, and the field `silhouette` of the shapefile maps them.
+- **How distinct they are**: Kaufman and Rousseeuw (1990) read a mean width above 0.70 as a strong structure, 0.51 to
+  0.70 as a reasonable one, 0.26 to 0.50 as weak and 0.25 or less as no substantial structure. Environmental
+  gradients are continuous, so the HFTs are a partition of a continuum and their widths are usually low (0.27 for
+  `p25` in the example, about 0.2 in the [test of the methods](How-the-HFT-model-works#test-with-the-guajares-data-1)):
+  that does not make them wrong, but they are not natural, discrete groups.
+- **It does not choose the cut**: the silhouette usually falls as the number of HFTs grows (0.34 with the 2 HFTs of
+  `p50` in the example) and does not measure how much of the variation the HFTs capture. Compare it between cuts,
+  thresholds or methods with the same number of HFTs (`r2_<id>_hfts.csv` has it for every threshold and number of
+  HFTs), next to the R².
+- **What it leaves out**: it is computed on the statistics of the segments, not on their pixels, so it ignores the
+  spread of the pixels within the segments (see the boxplots); and, as in the classification, every variable weighs
+  the same, so variables that repeat the same gradient (`cor_<id>_vars.png`) count more than once.
+
+The silhouette is also in:
+
+- `r2_<id>_cuts.csv`: `silhouette`, the mean of each cut; `r2_<id>_hfts.csv`: `silhouette` for every threshold and
+  number of HFTs, and `cut_silhouette` in the rows of the cuts; the labels of the cuts in `r2_<id>_hfts.png` and
+  `hft_tree_<id>_<k>.png`; and `processing_metadata.txt`, for the suggested cut.
+- `hft_means_<id>_<k>.csv`: `silhouette`, the mean of each HFT.
+- `park_segm_<id>_<k>_<cut>_class.shp`: the field `silhouette`, the width of each segment.
+- The `.csv` of the plot: every segment with its width and neighbour.
+
 ## Run metadata (`processing_metadata.txt`)
 
 Date, study area, IDs processed, every option of `config.py`, the option
-`upper` of `moranvar_plots.R` and, at the end, the suggested cut of every ID.
+`upper` of `moranvar_plots.R` and, at the end, the suggested cut of every ID, with its R² and silhouette.
 Keep it with the results to know how they were produced.
 
 ## Classification tree (`hclust_<id>_<k>_<cut>_segms_mean.png`)
@@ -289,7 +347,7 @@ colour in the maps of its cut and a size that grows with its area; each line
 joins an HFT with the HFTs of the next cut that share segments with it,
 wider the more area they share. The HFTs of `p10` are in the order of the
 dendrogram, and every other HFT is centred over those it splits into. On the
-left, the number of HFTs and the R² of each cut; the suggested cut is shaded
+left, the number of HFTs, the R² and the [silhouette](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of each cut; the suggested cut is shaded
 in orange.
 
 A vertical line means that the HFT does not change from one cut to the next.
@@ -337,6 +395,7 @@ segment and these fields:
 | `cat`, `label` | Segment number and (empty) label of the GRASS vector. |
 | `cat_pa`, `wdpaid` | Area ID. |
 | one field per variable | Relative profile of the HFT (the values of the radar plot, 0-1). The names are shortened to 10 characters by the shapefile format, in the order of `ENV_VARS` (e.g. `G_1_NDV`). When the variable names only differ at the end and the shortened names would not fit, they are `V1_`, `V2_`... followed by the start of the part of the name that differs (e.g. `V1_Clay`). |
+| `silhouette` | [Silhouette width](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of the segment in the HFTs of this cut (empty when every segment is its own HFT). |
 
 To use it in QGIS: *Symbology → Categorized* on `hclst_m`. The area of each
 HFT is in the legend of the boxplots and the rows of the heatmap (or with the
@@ -437,7 +496,7 @@ all of them. Like the other tables, they are separated by spaces, with a header 
   the HFT and give its size: `label` (unique among areas: `<study area>/<scenario>/<id>/<cut>/HFT<n>`), `study_area`,
   `scenario`, `id`, `resolution` (pixel size of the variables, in m), `threshold`, `cut`, `suggested` (1 in the
   suggested cut), `hfts` (number of HFTs of the cut),
-  `HFT`, `colour` (that of the maps), `segments`, `pixels`, `area_ha` and `area_pct` (% of the classified area).
+  `HFT`, `colour` (that of the maps), `segments`, `pixels`, `silhouette` (the mean [silhouette width](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of its segments, weighted by area), `area_ha` and `area_pct` (% of the classified area).
   **Every column after `area_pct` is a variable**, with the mean of the pixels of the HFT in its original units.
   The desktop app shows this table in *Results* (without the columns that are the same in every row).
 - **`hft_stats_<id>_<k>.csv`**: one row per HFT, cut and variable, with the statistics of its pixels in the original
@@ -520,13 +579,15 @@ A practical order to read the results of one ID:
 3. `hclust_...png`, `hft_tree_<id>_<k>.png` and the maps of the five cuts:
    which level of detail suits
    your purpose (`p90` and `p75` broad, `p50` intermediate, `p25` and `p10`
-   detailed)? The suggested cut, the R² of each cut and where the curve
+   detailed)? The suggested cut, the R² and the silhouette of each cut and where the curve
    bends help to decide.
 4. For the chosen cut, the heatmap and the boxplots: name each HFT by the
    variables that set it apart (high eta2, colours far from white), keeping in
    mind which variables repeat the same gradient (`cor_<id>_vars.png`).
 5. The PCA biplot: are the HFTs distinct, or do some of them
-   overlap so much that they could be merged (a coarser cut)?
+   overlap so much that they could be merged (a coarser cut)? The
+   silhouette plot shows the same with the segments: an HFT with a low mean
+   width, or with many negative bars, overlaps its neighbours.
 6. Use `park_segm_<id>_<k>_<cut>_class.shp` for the maps and analyses that
    follow.
 7. With the similarity of that cut (`similarity.py`, below): which HFTs have much similar land in their ecoregion
