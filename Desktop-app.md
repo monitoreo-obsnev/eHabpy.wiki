@@ -175,7 +175,8 @@ the study area in `segm_optim/pa`, the options in `segm_optim/config.py` and the
   `cat` = one ID per polygon) and, optionally, the column with their names (found by itself when it is called name,
   nombre, SITE_NAME...). Each ID is a study area, mapped on its own (one or several polygons with the same ID, e.g.
   the protected areas of a region). When applied, the app copies the file to `segm_optim/pa`; which of its study areas
-  are processed is chosen in **HFT mapping**.
+  are processed is chosen in **HFT mapping**. **From MonitorEO…** makes the file with MonitorEO: the burned area of a
+  fire, protected areas or administrative units (see [Areas from MonitorEO](#areas-from-monitoreo)).
 - **Set of variables**: a subfolder of `inVars` (`INVARS_FOLDER`). Its GeoTIFFs are the variables of the **plot
   scale** (the study area, with the fine pixel size at which the HFTs are mapped) and those of its subfolder
   `ecoregion`, the variables of the **ecoregion scale** (a coarser pixel size, for the similarity of the HFTs in their
@@ -186,9 +187,42 @@ the study area in `segm_optim/pa`, the options in `segm_optim/config.py` and the
   each scale, the NoData value, and that both scales have the same variables. **Show** draws a variable on the map.
 - The ecoregion scale shows whether it holds **RESOLVE ecoregions** or a **comparison area** (with its name), and the
   folder `ecoregion/study_area` when it has one (the study area at the pixel of the ecoregion grid, see below).
+- **True colour**: the folder `rgb` of a set, when the recipe downloaded one (see below), is shown under the plot scale;
+  **Show** draws it on the map, with the red, green and blue stretched together between their percentiles 2 and 98. It
+  is only to look at the study area as the variables saw it, not a variable of the model.
 - **Use this set in the model** saves it as `INVARS_FOLDER` in `config.py`. A folder with only a comparison area (a
   download with *Only the ecoregion or comparison area* to a new folder) is listed as *comparison area only*: it has no
   variables of the study area, so it cannot be used in the model, only in **Similarity & landscape**.
+
+#### Areas from MonitorEO
+
+**From MonitorEO…**, next to the file of the study areas and to the comparison area (tab *Download from MonitorEO*),
+makes a vector file with MonitorEO in Earth Engine, with the account of *Download from MonitorEO*. Each one is a folder
+of `segm_optim/areas` with a GeoPackage of polygons in the WGS 84 / UTM zone of their centre, whose fields `cat` (the
+ID of each area) and `name` make it a file of study areas as it is, its record (`area.json`) and a `README.txt` with how
+it was made and its references. **Use as study areas** shows it in *Study areas* (press **Use these study areas** to
+apply it) and **Use as comparison area** makes it the area of the ecoregion grid. *Made before* lists the areas of the
+folder.
+
+- **Burned area of a fire**: the perimeter of the pixels burned between a period before and a period after the fire
+  (the burn severity of MonitorEO, with its pixel filters): the median NBR of the images of each period, the burn index
+  (**dNBR** with the classes of the USGS, Key & Benson 2006; **RBR**, Parks et al. 2014, without classes; or **RdNBR**,
+  Miller & Thode 2007, with its classes) and the pixels from the value from which a pixel is burned (by default dNBR 0.1
+  or RdNBR 0.069; the RBR needs one), joined when they touch, without the patches smaller than the *smallest patch*
+  (1 ha) and with the smaller unburned islands filled. The fire is searched in the rectangle of the study area grown
+  by some metres (1000 m by default), or in the polygons of a vector file (a burned area for each one). Sentinel-2
+  (10 m), Landsat (30 m) or, for the RdNBR, MODIS (500 m). The **unburned ring** is the band of the width you choose
+  (500 m by default) outside the burned area with its holes filled, starting at some metres from it (0 by default):
+  e.g. the burned area as the study area and the ring as the comparison area of its HFTs. For the fire of Los Guájares
+  (September 2022), the dNBR of Sentinel-2 between July–August and late September–October 2022 gave 5,227 ha in less
+  than a minute, which overlap the burned area delimited by hand with the dNBR
+  (`pa/Guajares_zona_quemada_dNBR2022_10m.gpkg`, 5,396 ha) with an intersection over union of 0.91. The folder keeps the files of MonitorEO in `monitoreo/` (the perimeter in EPSG:4326, the table of the
+  burn index and its README), and the GeoTIFF of the burn index if you ask for it.
+- **Protected areas (WDPA)**: the protected areas of the World Database on Protected Areas whose name has the words
+  written (or only its Ramsar sites), with their WDPA ID, designation, IUCN category, country and area; each one ticked
+  is an area, or all of them joined into one. Their polygons are simplified by 10 m.
+- **Administrative units (GAUL)**: the units of FAO GAUL 2025 of level 1 (regions, states...) or 2 (provinces,
+  districts... in Spain the provinces), by their name and optionally a country (ISO3 code), in the same way.
 
 ### 2. Download from MonitorEO
 
@@ -203,10 +237,19 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
 - **My Earth Engine account**: write your Google Cloud project registered in Earth Engine and press
   **Authenticate…** once on each computer (it opens the web browser). With it the large grids (the ecoregions) can be
   exported through Google Drive.
-- The recipe (period, season, quality filters of MonitorEO, land cover mask, variables and metrics) starts as that of
-  `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
+- The recipe (period, season, quality filters of MonitorEO, land cover mask, conditions, variables and metrics) starts
+  as that of `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
   grids, their sizes and the number of images without downloading anything.
-- **Variables of the recipe**: **Add from the catalog…** (the variables of MonitorEO), **Other collection or image…**
+- The recipe is checked with MonitorEO while it is edited or loaded (without Earth Engine): a variable or a condition
+  that would make the download fail is marked in red with the reason (e.g. the snow cover frequency with a metric other
+  than the mean), and the download or the plan does not start until it is fixed. The warnings of the pixel filters
+  that remove what a variable measures show below the variables.
+- **Variables of the recipe**: **Add from the catalog…** (the variables of MonitorEO, of all its sensors: Sentinel-2,
+  Landsat, MODIS, the elevation and slope of the Copernicus DEM, the climate of ERA5-Land, TerraClimate, CHIRPS and
+  WorldClim; the dialog asks only for what each one takes: no metric or temporal aggregation for the *fixed layers*,
+  the elevation, the slope and the BIO variables of WorldClim; only the mean for the snow and cloud frequencies, SCF and
+  CF; and the RBR and the RdNBR, which compare a period before and a period after a fire, are not variables of a
+  recipe: they lead to the [burned area](#areas-from-monitoreo)), **Other collection or image…**
   (any image or collection of images of Earth Engine by its ID, e.g. of its [data
   catalog](https://developers.google.com/earth-engine/datasets)) and **GEE Community Catalog…** (the images and
   collections of images of the [GEE Community Catalog](https://gee-community-catalog.org), shared by the community of
@@ -229,9 +272,23 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
   classes left out. A pixel is left out when those land covers cover half of it or more, and where the map has no
   data. A recipe with the option of before (`exclude_landcover`, classes of ESA WorldCover 2021) is shown as the land
   covers of ESA WorldCover 2021 that have those classes, with a warning.
+- **Conditions on variables** (section *Period and quality*): keep only the pixels where variables of the catalog are
+  within some values (all the conditions at once), e.g. the elevation above 1500 m or the annual precipitation of
+  TerraClimate (its sum of each year, the mean between years) below 600 mm; the others are no data in every variable of
+  both grids. A variable with dates is aggregated over the period and season of each variable, or over its own period,
+  with the metric chosen (the mean by default); the fixed layers have no dates. In the recipe they go with the land
+  cover mask in `where`.
+- **True colour of the study area** (under the variables): the red, green and blue reflectance of the same images and
+  pixels as a variable of the recipe of Sentinel-2 or Landsat (or the cloud frequency of MODIS), with its period,
+  season, pixel filters and conditions, aggregated with a metric (median by default; also mean, min, max, the colour of
+  the image where the variable is lowest or highest, or a percentile), downloaded with the study grid to
+  `inVars/<folder>/rgb` (`rgb: {index: NDVI, sensor: Sentinel-2, metric: median}` in the recipe). It is not a variable of
+  the model.
 - **Area of the grid** (section *Ecoregion or comparison area*): *RESOLVE ecoregions that the study area touches* (the default) or *A
   comparison area (vector file)*: a GeoPackage, shapefile or GeoJSON (and its layer, if it has several) whose
-  polygons are the area of the second grid, inside or outside the study area. When the ecoregions or the comparison
+  polygons are the area of the second grid, inside or outside the study area. **From MonitorEO…** makes it: the
+  unburned ring around a burned area, protected areas or administrative units (see
+  [Areas from MonitorEO](#areas-from-monitoreo)). When the ecoregions or the comparison
   area do not contain the study area, the variables of the study area are also downloaded at the pixel of that grid,
   to `ecoregion/study_area`, for the statistics of the HFTs in the similarity.
 - **Grids**: *Both grids*, *Only the study area* or *Only the ecoregion or comparison area*. To compare the HFTs with a
@@ -327,7 +384,8 @@ python app/ehabitat.py --debug     # the window with the developer tools
 `app/ehabitat_app`: `main.py` opens the window (pywebview) with the interface (`ui/`, HTML and JavaScript, with
 Leaflet included) served by a local HTTP server (`server.py`: 127.0.0.1, a random port and a secret token in every
 address). The interface calls the functions of `api.py`, which use `inputs.py` (GeoTIFFs and study area, with GDAL),
-`model.py` (options of `config.py` and runs), `gee.py` (MonitorEO), `results.py` (plots and map of the HFTs),
+`model.py` (options of `config.py` and runs), `gee.py` (MonitorEO), `areas.py` (the areas from MonitorEO: burned
+areas, protected areas and administrative units), `results.py` (plots and map of the HFTs),
 `ecosim.py` (options, runs and results of the similarity) and `jobs.py` (the scripts in the background, with their log and their cancellation). `envsetup.py` activates the conda
 environment when the app is opened from the shortcut (so that GRASS, R and GDAL are in the PATH).
 

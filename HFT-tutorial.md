@@ -217,7 +217,9 @@ for each variable. It writes them, ready for `setup.py`, on two grids:
 Instead of the ecoregions, the second grid can be a **comparison area** of your own: a vector file whose polygons
 (another mountain range, a protected area, a region...) replace the RESOLVE ecoregions, inside or outside the study
 area (`comparison_area` in the recipe, or `--area FILE` and `--area-layer LAYER`; in the app, *A comparison area*
-in the tab *Download from MonitorEO*). Its polygons are saved in `ecoregion/ecoregions.gpkg` as `ECO_ID` -1, -2, ...
+in the tab *Download from MonitorEO*, which can also make it with **From MonitorEO…**: the unburned ring around a
+burned area, protected areas of WDPA or administrative units of GAUL, see
+[Areas from MonitorEO](Desktop-app#areas-from-monitoreo)). Its polygons are saved in `ecoregion/ecoregions.gpkg` as `ECO_ID` -1, -2, ...
 with `BIOME_NAME` *Comparison area*, and `ecoregion/gee_vars.json` records the file and a signature of its
 geometry: with another area the files are downloaded again. Download it to a new folder with `--only ecoregion`
 (e.g. `--folder gee_snevada --only ecoregion --area sierra.gpkg`) to keep the ecoregions of the study area and
@@ -275,6 +277,7 @@ period: ['2018-01-01', '2021-12-31']
 season: null                       # e.g. ['06-01', '09-30']: only those days of each year
 quality: {clouds: true, water: true, snow: true, aerosols: true, cloud_score: 0.6, scene_clouds: null}
 where: null                        # land cover mask, e.g. {landcover: CORINE, year: 2018, exclude: [water, built]}
+rgb: null                          # true colour, e.g. {index: NDVI, sensor: Sentinel-2, metric: median}
 variables:
   - {index: NDVI, sensor: Sentinel-2, metric: [p95, p5]}
   - {index: LSWI, sensor: Sentinel-2, metric: median}
@@ -291,6 +294,13 @@ unless the variable gives its own. Each variable is one of:
 | `index`, `sensor` | a variable of the catalog of MonitorEO (`python3 get_vars_gee.py --list`); `collection` chooses one when the catalog has several for that variable and sensor (e.g. `MODIS/061/MYD13Q1`, Aqua, instead of MOD13Q1, Terra) |
 | `collection`, `band` | another image collection of Earth Engine, e.g. `IDAHO_EPSCOR/TERRACLIMATE` and `pr`; optional `scale` and `offset` of the band and `unit` of its values (in UDUNITS, e.g. `mm`, `degC`, `g kg-1`) |
 | `image`, `band` | a fixed image, or a collection of tiles that are mosaicked (e.g. `COPERNICUS/DEM/GLO30_2024_1`); optional `scale`, `offset`, `unit` and `terrain: slope` or `aspect` (degrees) |
+
+Some variables of the catalog take only some options: the fixed layers (`ELEVATION` and `SLOPE` of `Copernicus`, the
+`BIO01` to `BIO19` of `WorldClim`) have no dates, so no `metric`, `period` or `temporal`; the snow and cloud
+frequencies (`SCF`, `CF`) take only `metric: mean` (any `interannual`); and the `RBR` and `RdNBR` compare a period
+before and a period after a fire, so they are not variables of a recipe (the app delimits the burned area with them).
+`python3 get_vars_gee.py --dry-run` (or the app, while the recipe is edited) says which variable of the recipe fails
+and why.
 
 The images and collections of the [GEE Community Catalog](https://gee-community-catalog.org) go in the same way, by
 their ID, e.g. `{image: projects/soilgrids-isric/soc_mean, band: soc_0-5cm_mean, scale: 0.1, unit: g kg-1}` (organic
@@ -309,6 +319,14 @@ and these options:
 | `resample` | `auto` (default: bilinear when the pixels of the data are bigger than the output pixels, e.g. MODIS at 10 m), `nearest`, `bilinear` or `bicubic` |
 | `aggregate` | for fixed images on output pixels more than twice as big as theirs: `auto` or `mean` (default: mean of the pixels of the data inside each output pixel, e.g. the mean of the 30 m slopes in 100 m) or `none` |
 | `name` | name of the file (default `<index>_<sensor>_<metric>`, e.g. `NDVI_S2_p95`) |
+
+With `rgb: {index: NDVI, sensor: Sentinel-2, metric: median}` (a variable of the catalog of Sentinel-2 or Landsat, or
+the cloud frequency of MODIS), `get_vars_gee.py` also downloads the **true colour** of the study area: the red, green
+and blue surface reflectance of the same images and pixels as that variable (the period, season, `quality` and `where`
+of the first variable of the recipe with that index and sensor), with the `metric` of `rgb` (`median` by default; also
+`mean`, `min` and `max`, the colour of the image where the variable is lowest or highest, or `pN`), on the study grid,
+to `inVars/<folder>/rgb/<name>_RGB.tif` (three bands, `setup.py` does not read the subfolder). It is only to look at
+the study area; it is downloaded again only when its variable or grid change (`rgb/gee_vars.json`).
 
 **Running it**, from `segm_optim`:
 
