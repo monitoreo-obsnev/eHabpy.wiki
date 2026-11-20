@@ -67,6 +67,8 @@ eHabpy/
     ├── get_mean_median_var.py     step 8 (uses ehab_segm_core.py)
     ├── moranvar.py                step 9 (runs moranvar_plots.R, which uses CreateRadialPlot.R)
     ├── similarity.py              after step 9: similarity in the ecoregion (runs ../thdi.R and similarity_plots.R)
+    ├── hft_compare.R              after step 9: compares the HFTs of several runs (the tables in comparison/)
+    ├── comparison/                the hft_means_*.csv tables to compare, and results/ (written by hft_compare.R)
     ├── hft_state.py               records what each step was run with
     ├── run_state.json             that record (written by the scripts)
     ├── pa/                        <- the vector file of your study area
@@ -855,6 +857,19 @@ and then, for each cut, at the map, the heatmap and the boxplots.
 [Interpreting the outputs](Interpreting-the-outputs) explains every file.
 `python3 run_hft.py --status` tells whether the results are up to date with
 `config.py` and the input data.
+
+### Comparing the HFTs of several runs
+
+To see how similar the HFTs of other study areas or scenarios are, copy their `hft_means_*.csv` tables (in the folder of each
+scenario, or of each cut with `SIMIL = 3`; their names have the study area, the scenario, the ID, the threshold and the
+cut, so they do not replace each other) into `segm_optim/comparison` and run, from `segm_optim`:
+
+```bash
+Rscript hft_compare.R               # or --dir=<folder> --out=<folder of the results>
+```
+
+It writes the common table `hfts_all.csv` and the NMDS, tree, profiles, PCA and similarity plots to `comparison/results`.
+The desktop app does the same in the tab *HFT comparator* ([Desktop app](Desktop-app#6-hft-comparator)).
 
 ## Processing another study area
 

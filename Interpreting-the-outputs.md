@@ -47,8 +47,8 @@ results/<STUDY_AREA>/<SCENARIO>/
 ├── cor_<id>_vars.csv                    its values
 ├── hft_tree_<id>_<k>.png                tree of the HFTs of the five cuts (SIMIL = 3)
 ├── hft_tree_<id>_<k>.csv                HFT of every cut that contains each HFT of p10
-├── hft_means_<id>_<k>.csv               every HFT of every cut: area, silhouette and mean of each variable
-├── hft_stats_<id>_<k>.csv               every HFT of every cut and variable: statistics of its pixels
+├── hft_means_<area>_<scenario>_<id>_<k>.csv   every HFT of every cut: area, silhouette and mean of each variable
+├── hft_stats_<area>_<scenario>_<id>_<k>.csv   every HFT of every cut and variable: statistics of its pixels
 └── p10/ p25/ p50/ p75/ p90/             one folder per cut of the tree (SIMIL = 3; otherwise
     │                                    these files are directly in <SCENARIO>/;
     │                                    <cut>_optim in the file names of the suggested cut)
@@ -486,20 +486,20 @@ In the example the three vegetation indices point together along PC1 (they
 carry the same information), with the green HFT on their side, and
 temperature points towards HFTs 4 and 2.
 
-## Tables of the HFTs, to compare study areas (`hft_means_<id>_<k>.csv`, `hft_stats_<id>_<k>.csv`)
+## Tables of the HFTs, to compare study areas (`hft_means_<area>_<scenario>_<id>_<k>.csv`, `hft_stats_<area>_<scenario>_<id>_<k>.csv`)
 
-Two tables in the folder of the scenario with the HFTs of **all the cuts**, made to join the HFTs of several study
+Two tables in the folder of the scenario with the HFTs of **all the cuts** (with `SIMIL = 3`, also one pair per cut in the folder of the cut, with `_<cut>` and, for the suggested cut, `_optim` at the end of the name), made to join the HFTs of several study
 areas (or scenarios) and compare them with multivariate statistics, e.g. an NMDS or a hierarchical tree of the HFTs of
 all of them. Like the other tables, they are separated by spaces, with a header and `NA` for missing values.
 
-- **`hft_means_<id>_<k>.csv`**: one row per HFT and cut, the matrix of HFTs × variables. The first columns identify
+- **`hft_means_<area>_<scenario>_<id>_<k>.csv`**: one row per HFT and cut, the matrix of HFTs × variables. The first columns identify
   the HFT and give its size: `label` (unique among areas: `<study area>/<scenario>/<id>/<cut>/HFT<n>`), `study_area`,
   `scenario`, `id`, `resolution` (pixel size of the variables, in m), `threshold`, `cut`, `suggested` (1 in the
   suggested cut), `hfts` (number of HFTs of the cut),
   `HFT`, `colour` (that of the maps), `segments`, `pixels`, `silhouette` (the mean [silhouette width](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of its segments, weighted by area), `area_ha` and `area_pct` (% of the classified area).
   **Every column after `area_pct` is a variable**, with the mean of the pixels of the HFT in its original units.
   The desktop app shows this table in *Results* (without the columns that are the same in every row).
-- **`hft_stats_<id>_<k>.csv`**: one row per HFT, cut and variable, with the statistics of its pixels in the original
+- **`hft_stats_<area>_<scenario>_<id>_<k>.csv`**: one row per HFT, cut and variable, with the statistics of its pixels in the original
   units: `n` (pixels with data), `mean`, `sd`, `min`, `q1`, `median`, `q3` and `max` (the quartiles of the boxplots),
   besides `area_ha`, `variable` and `map` (the name of the variable in the other tables, with the folder of
   `INVARS_FOLDER`). Use it for the medians, or for distances between HFTs that take their spread into account.
@@ -532,7 +532,10 @@ size**:
 - The names of the variables may start with a digit: in R read the tables with `check.names = FALSE` (otherwise
   `1_NDVI_S2_p95` becomes `X1_NDVI_S2_p95`); in Python, `pandas.read_csv(f, sep = ' ')`.
 
-An example in R with `vegan` (installed with eHabitat+), run from `segm_optim`, that joins the HFTs of the suggested
+The names carry the study area, the scenario, the ID, the threshold and the cut, so the tables of different runs can be put in
+the same folder as they are. The **HFT comparator** of the desktop app (or `Rscript hft_compare.R` in `segm_optim`) does all this
+with the tables of the folder `segm_optim/comparison`: the common table with a unique label for every HFT, the NMDS, the tree, the PCA,
+the heatmap and the similarity between all the HFTs. An example in R with `vegan` (installed with eHabitat+), run from `segm_optim`, that joins the HFTs of the suggested
 cut of every study area and scenario in `results`, keeps the variables that all of them have and draws an NMDS and a
 hierarchical tree (Ward) of the Euclidean distances between them:
 

@@ -392,6 +392,26 @@ scenario and shows its results:
 
 ![The tab Similarity & landscape: similarity of an HFT of Guajares in its ecoregion, with 100 m pixels](images/app_similarity.jpg)
 
+### 6. HFT comparator
+
+Shows how similar the HFTs of **several runs** are (other study areas, other scenarios, other thresholds, cuts or
+options of the model), made with the same variables. It uses every table of HFTs (`hft_means_<study area>_<scenario>_<ID>_<k>[_<cut>].csv`)
+in the folder `segm_optim/comparison`, runs `hft_compare.R` and shows its results:
+
+- **Tables to compare**: the CSV files of the folder, with their HFTs, sources (study area / scenario / ID / cut), number
+  of variables and pixel size; **Remove** deletes one from the folder. **Add from the results** copies the tables of a
+  scenario of *Results*: the suggested cut, all the cuts in one table, or each cut in its own table. The tables are named after
+  their study area, scenario, ID, threshold and cut, so those of different runs never replace each other and need no
+  renaming (tables of older runs get that name when they are copied). Others can be copied by hand into the folder, with any name.
+  It warns when the tables have different pixel sizes.
+- **Compare the HFTs** runs the comparison with its log and progress bar. Only the variables that all the tables have are
+  used, standardized over all the HFTs together.
+- **Results** (in `segm_optim/comparison/results`, every plot with a `.csv` of its data): the common table of all the HFTs
+  with a unique label (`study area/scenario/ID/cut/HFT<n>`) and a code of the source (A1 = HFT 1 of the source A,
+  `hfts_all.csv`), the NMDS, the tree (Ward), the profiles of the variables, the PCA biplot, the similarity between all the
+  HFTs (1 - distance / maximum distance of the standardized means), the most similar HFT of every other source
+  (`best_matches.csv`), the mean similarity between sources, and the radar plot of each source.
+
 ## Other ways to open it
 
 ```
