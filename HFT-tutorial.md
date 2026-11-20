@@ -512,6 +512,7 @@ are in Spanish; this table explains each option in English. The options marked
 | `PA_BUFFER` | you | `500` | Distance (map units, rounded up to whole pixels) by which the bounding box of each ID is grown. `0`: the bounding box only. |
 | `SEGM_PCA` | you | `True` | Input of the segmentation. `True`: the first three axes of a standardised PCA of the variables of `ENV_VARS0`. `False`: the variables of `ENV_VARS0` themselves, without PCA (default `True` when the option is missing). |
 | `CLIP_PERCENTILE` | you | `0` | Clipping of the extreme values before the segmentation and the classification: every layer of `i.segment` (PC1-PC3, or the variables with `SEGM_PCA = False`) and every variable of the classification is clipped to its percentiles `CLIP_PERCENTILE` and `100 - CLIP_PERCENTILE` (e.g. `0.5`: 0.5 to 99.5 %). `0`: no clipping. The plots and the statistics of the HFTs always use the original values. |
+| `MIN_SEGM_SIZE` | you | `0` | Minimum size of a segment, in pixels: `0` = automatic (the square root of the analysed pixels of each area), a number = the same in every area (e.g. `100` = 1 ha with 10 m pixels). |
 | `SMALL_SEGM_RADIUS` | you | `10` | Radius, in pixels, used to merge the segments smaller than the minimum size into a neighbouring segment (default `5` when the option is missing). |
 | `THRESHOLD_METHOD` | you | `'f'` | How the segmentation threshold is chosen among 0.1 to 0.9: `'f'`, `'gs'`, `'gs_fixed'`, `'crossing'`, `'crossing_first'`, or a number for a fixed threshold (e.g. `0.5`, which also stops the segmentation at that threshold and shows only its results, saving time). See below and [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold). |
 | `THRESHOLD_ALPHA` | you | `0.5` | Only with `'f'`: weight of the variance inside the segments against Moran's I (`1` the same, `0.5` half, `2` double). |
@@ -568,9 +569,12 @@ Choosing the options:
   not matter, and the same thresholds (0.1 to 0.9) are evaluated. With fewer
   than three variables use `False`. See
   [A3](How-the-HFT-model-works#a3-segmentation-segmentation_pca_parpy).
-- **`SMALL_SEGM_RADIUS`**: the minimum size of a segment is the square root
-  of the number of analysed pixels (`minarea`, e.g. 1180 pixels = 11.8 ha in
-  the Guajares example). Smaller segments, often fragments isolated by NoData
+- **`MIN_SEGM_SIZE`** and **`SMALL_SEGM_RADIUS`**: by default (`MIN_SEGM_SIZE = 0`)
+  the minimum size of a segment is the square root of the number of analysed
+  pixels (`minarea`, e.g. 1180 pixels = 11.8 ha in the Guajares example), so it
+  grows with the size of each area; a number sets the same minimum, in pixels,
+  in every area (with 3000 the Guajares example gave 185 segments at 0.2
+  instead of 341). Smaller segments, often fragments isolated by NoData
   pixels, join the most frequent larger segment within this radius. A larger
   radius gathers more nearby fragments into the same segment, so a segment may
   be made of several close patches. See
@@ -724,7 +728,7 @@ warning.
 
 | Step | Runs again when this changed (or a step before it ran again) |
 |---|---|
-| 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SMALL_SEGM_RADIUS`, `CLIP_PERCENTILE`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py` |
+| 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SMALL_SEGM_RADIUS`, `MIN_SEGM_SIZE`, `CLIP_PERCENTILE`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py` |
 | 8. Statistics of the segments | `STAT_AGG`, `RESOLUTION`, `ENV_VARS`, the files of `../inVars`, `get_mean_median_var.py`, `ehab_segm_core.py` |
 | 9. Moran's I, variance and threshold | `THRESHOLD_METHOD`, `THRESHOLD_ALPHA`, `MORAN_NEIGHBOURS`, `moranvar.py` |
 | 9. HFTs and plots | `SIMIL`, `SIMIL_CUTS`, `CLASS_METHOD`, `CLIP_PERCENTILE`, `SCENARIO`, `moranvar_plots.R` (e.g. its option `upper`), `CreateRadialPlot.R` |

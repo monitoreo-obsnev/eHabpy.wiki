@@ -159,6 +159,8 @@ flowchart TD
    with `SEGM_PCA = False`), each layer scaled to 0-1 with its minimum and
    maximum, is below the threshold (0: only identical pixels merge, 1:
    everything merges). It runs for the thresholds 0.1 to 0.9:
+   - (`minarea` is `MIN_SEGM_SIZE` pixels, or, with 0, the square root of the
+     pixels with data)
    - at 0.1 it starts from the seed map and segments smaller than `minarea`
      are merged into their most similar neighbour (`minsize=minarea`);
    - from 0.2 on it starts from the segments of the previous threshold
