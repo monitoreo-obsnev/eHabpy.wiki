@@ -341,7 +341,9 @@ their default; **Default values** restores them). **Run the model** saves the op
 `setup.py` when the study area or the variables have to be imported into GRASS, and `run_hft.py`, which only runs
 the steps that are out of date. If the scenario already has results made with other options, the app warns first
 (they would be moved to `<scenario>_previous`). **CPU cores** is `EHAB_NPROC` of the segmentation. The log of the
-scripts shows as they run, and **Stop** stops them (the segmentation resumes where it stopped).
+scripts shows as they run, with two progress bars: the step it is in (segmentation, statistics of the segments,
+Moran's I and threshold, HFTs and plots, with its percentage) and the whole model; while `setup.py` imports the data
+there is no percentage. **Stop** stops them (the segmentation resumes where it stopped).
 
 ### 4. Results
 
