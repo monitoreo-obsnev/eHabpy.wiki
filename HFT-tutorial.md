@@ -28,7 +28,7 @@ python3 run_hft.py   # every step that is needed, in order
 `run_hft.py` runs these steps, which can also be run one by one:
 
 ```
-python3 segmentation_pca_par.py  # segments at 9 thresholds
+python3 segmentation_pca_par.py  # segments at 9 thresholds (up to the fixed one, if any)
 python3 get_mean_median_var.py   # statistics of every segment
 python3 moranvar.py              # Moran's I, variance and threshold, then runs
                                  # moranvar_plots.R: HFTs and plots
@@ -513,7 +513,7 @@ are in Spanish; this table explains each option in English. The options marked
 | `SEGM_PCA` | you | `True` | Input of the segmentation. `True`: the first three axes of a standardised PCA of the variables of `ENV_VARS0`. `False`: the variables of `ENV_VARS0` themselves, without PCA (default `True` when the option is missing). |
 | `CLIP_PERCENTILE` | you | `0` | Clipping of the extreme values before the segmentation and the classification: every layer of `i.segment` (PC1-PC3, or the variables with `SEGM_PCA = False`) and every variable of the classification is clipped to its percentiles `CLIP_PERCENTILE` and `100 - CLIP_PERCENTILE` (e.g. `0.5`: 0.5 to 99.5 %). `0`: no clipping. The plots and the statistics of the HFTs always use the original values. |
 | `SMALL_SEGM_RADIUS` | you | `10` | Radius, in pixels, used to merge the segments smaller than the minimum size into a neighbouring segment (default `5` when the option is missing). |
-| `THRESHOLD_METHOD` | you | `'f'` | How the segmentation threshold is chosen among 0.1 to 0.9: `'f'`, `'gs'`, `'gs_fixed'`, `'crossing'`, `'crossing_first'`, or a number for a fixed threshold (e.g. `0.5`). See below and [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold). |
+| `THRESHOLD_METHOD` | you | `'f'` | How the segmentation threshold is chosen among 0.1 to 0.9: `'f'`, `'gs'`, `'gs_fixed'`, `'crossing'`, `'crossing_first'`, or a number for a fixed threshold (e.g. `0.5`, which also stops the segmentation at that threshold and shows only its results, saving time). See below and [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold). |
 | `THRESHOLD_ALPHA` | you | `0.5` | Only with `'f'`: weight of the variance inside the segments against Moran's I (`1` the same, `0.5` half, `2` double). |
 | `MORAN_NEIGHBOURS` | you | `'rook'` | Neighbours of a segment for Moran's I: `'rook'` the segments that share an edge with it, `'queen'` also those that only touch a corner. |
 | `CLASS_METHOD` | you | `'ward_area'` | How the segments are classified into HFTs: `'ward_area'` (Ward weighted by area on standardised means), `'ward_area_kmeans'` (the same and then weighted k-means) or `'ward'` (the original method). See below and [A6](How-the-HFT-model-works#a6-classification-of-the-segments-into-hfts). |

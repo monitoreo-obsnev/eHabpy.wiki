@@ -372,7 +372,15 @@ chosen tends to follow the highest threshold tested (in Guajares it chose 0.7
 when testing 0.1 to 0.9, 0.6 with 0.1 to 0.8 and 0.5 with 0.1 to 0.7).
 
 **A number (e.g. `0.5`): a fixed threshold**, to impose one or to compare
-scenarios with the same threshold.
+scenarios with the same threshold. It also saves time: the segmentation goes
+up the chain of thresholds only as far as the one chosen (each one starts from
+the segments of the previous one, so the segments are the same as when the nine
+are calculated) and only that one is converted to vector, exported,
+summarised, measured with Moran's I and shown. With `0.1` this is one
+`i.segment`; with `0.9`, almost the whole chain, but still only one set of
+results. The plot and table that compare thresholds (`<id>_moran_var_mean.png`)
+are not made, and `r2_<id>_hfts.png` shows only the curve of that threshold.
+Changing the fixed threshold repeats the segmentation.
 
 With all the methods the evaluated threshold closest to the result is used,
 and ties go to the lowest threshold. `csv/<id>_threshold.csv` keeps the
@@ -718,7 +726,7 @@ emptied when the segmentation starts from scratch). `run_state.json` (in
 
 ## A10. Fixed parameters and limitations
 
-- The nine thresholds (0.1 to 0.9), the three principal components (with
+- The nine thresholds (0.1 to 0.9; with a fixed threshold, the chain stops at it), the three principal components (with
   `SEGM_PCA = True`) and the `i.segment` parameters (`region_growing`,
   `euclidean`, 20 iterations, 10000 MB of memory) are fixed in
   `segmentation_pca_par.py`; `upper` is set in
