@@ -518,6 +518,7 @@ are in Spanish; this table explains each option in English. The options marked
 | `MORAN_NEIGHBOURS` | you | `'rook'` | Neighbours of a segment for Moran's I: `'rook'` the segments that share an edge with it, `'queen'` also those that only touch a corner. |
 | `CLASS_METHOD` | you | `'ward_area'` | How the segments are classified into HFTs: `'ward_area'` (Ward weighted by area on standardised means), `'ward_area_kmeans'` (the same and then weighted k-means) or `'ward'` (the original method). See below and [A6](How-the-HFT-model-works#a6-classification-of-the-segments-into-hfts). |
 | `SIMIL` | you | `3` | How the classification tree is cut into HFTs: `1`, `2` or `3` (see below). |
+| `SIMIL_CUTS` | you | `[10, 25, 50, 75, 90]` | With `SIMIL = 3`: the percentages of the height of the tree where it is cut, whole numbers from 1 to 99; each gives a folder `p<N>` (e.g. `[15, 40, 60]`: `p15`, `p40`, `p60`). |
 | `STAT_AGG` | you | `'mean'` | Statistic of each variable in each segment: `'mean'` or `'median'`. |
 | `INVARS_FOLDER` | you | `''` | Subfolder of `../inVars` with the variables to use, to keep several sets of variables (see [Several sets of variables](#several-sets-of-variables-invars_folder)). `''`: the GeoTIFFs directly in `../inVars`. Changing it runs `setup.py` and every step again. |
 | `SCENARIO` | you (or `run_hft.py`) | `''` | Name of the scenario: the results are written to `results/<STUDY_AREA>/<SCENARIO>`. Letters, digits, `-` and `_`. Empty: the name of `INVARS_FOLDER`, or `base` when it is empty. |
@@ -612,7 +613,10 @@ Choosing the options:
     (`p10`, more HFTs) to broad (`p90`, fewer HFTs), saved in
     `results/<STUDY_AREA>/<SCENARIO>/p10`, `p25`, `p50`, `p75` and `p90`, so
     that you can take more or fewer HFTs than `p50` without running the model
-    again. The HFTs are coloured by the hierarchy of the tree, so the same
+    again. The percentages can be changed with `SIMIL_CUTS` (e.g. `[15, 40, 60]`),
+    also after a run: `python3 run_hft.py --from plots` repeats only the
+    classification (seconds) and replaces the results of the scenario, the
+    previous ones going to `<SCENARIO>_previous`. The HFTs are coloured by the hierarchy of the tree, so the same
     colour family marks the same group in the five cuts. Two cuts give the
     same HFTs when the tree has no join between them (`p75` and `p90` in the
     example, with 2 HFTs). The model **suggests one of the cuts**, whose
@@ -723,7 +727,7 @@ warning.
 | 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SMALL_SEGM_RADIUS`, `CLIP_PERCENTILE`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py` |
 | 8. Statistics of the segments | `STAT_AGG`, `RESOLUTION`, `ENV_VARS`, the files of `../inVars`, `get_mean_median_var.py`, `ehab_segm_core.py` |
 | 9. Moran's I, variance and threshold | `THRESHOLD_METHOD`, `THRESHOLD_ALPHA`, `MORAN_NEIGHBOURS`, `moranvar.py` |
-| 9. HFTs and plots | `SIMIL`, `CLASS_METHOD`, `CLIP_PERCENTILE`, `SCENARIO`, `moranvar_plots.R` (e.g. its option `upper`), `CreateRadialPlot.R` |
+| 9. HFTs and plots | `SIMIL`, `SIMIL_CUTS`, `CLASS_METHOD`, `CLIP_PERCENTILE`, `SCENARIO`, `moranvar_plots.R` (e.g. its option `upper`), `CreateRadialPlot.R` |
 
 When an input file (in `../inVars`, or the study area in `pa/`) changed since
 `setup.py` imported it, or `INVARS_FOLDER` changed, `run_hft.py` first runs

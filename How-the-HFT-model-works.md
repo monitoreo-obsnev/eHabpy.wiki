@@ -577,7 +577,10 @@ compact HFTs but, by construction, less separable ones.
    same fractions give fewer HFTs than with `'ward'`):
    - `SIMIL = 3`: cuts at heights `0.10 h_max`, `0.25 h_max`, `0.50 h_max`,
      `0.75 h_max` and `0.90 h_max` (`p10`, `p25`, `p50`, `p75`, `p90`), with
-     no limit on the number of HFTs;
+     no limit on the number of HFTs. The percentages are those of
+     `SIMIL_CUTS` (whole numbers from 1 to 99, e.g. `[15, 40, 60]` gives `p15`,
+     `p40`, `p60`), which can be changed after a run and repeated from
+     `plots` alone;
    - `SIMIL = 1`: cut at the first quartile of the merging heights;
    - `SIMIL = 2`: cut below the lowest merge (every segment apart), so the
      number of HFTs is set by the limits below.
