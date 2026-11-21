@@ -827,6 +827,16 @@ It does what `pas/subpas_loop_segm_optim.py` and `ehab_optim.py` did in the glob
    degrees of freedom, has one variable less. An HFT whose variables are all constant is not compared
    (`too_few_pixels`). `ehab_optim.py` also added random noise to the HFT values (uniform, 0 to 0.001) against the
    same failure, which made the results change from run to run; the ridge does the same job deterministically.
+
+   With `ECOSIM_COVARIANCE = 'mcd'` (the default), `μ` and the covariance are those of the **Minimum Covariance
+   Determinant** (Rousseeuw, 1984) instead of those of all the pixels: among the subsets of `h = ⌊(n + p + 1)/2⌋`
+   pixels, the one whose covariance has the smallest determinant, found with FastMCD (Rousseeuw & Van Driessen,
+   1999: 200 random starts of `p + 1` pixels with two C-steps on a subsample of up to 3000 pixels, the 10 best
+   iterated to convergence on all of them; fixed seed). Its covariance is multiplied by `median(D²) / χ²₀.₅,ₚ`
+   (consistency at the normal distribution), and the final `μ` and covariance are those of the pixels with
+   `D² ≤ χ²₀.₉₇₅,ₚ` (reweighting), as `sklearn.covariance.MinCovDet`. Outliers among the pixels of the HFT (mixed
+   pixels at its edges, roads, clouds), up to half of them, then do not widen its covariance. With fewer than `3p`
+   pixels, or a singular MCD covariance, the classic one is used (`Covariance` in `hri_results.csv`).
 6. **Similarity.** For every pixel `x` with data in the ecoregion of the HFT, the squared Mahalanobis distance
 
    ```math
@@ -861,11 +871,18 @@ It does what `pas/subpas_loop_segm_optim.py` and `ehab_optim.py` did in the glob
    from it; otherwise from the area itself. The pixels of the HFT that fall inside the area are left out of its
    similar areas, as in step 2 of A13.
 
+9. **Fit in the study area.** Every HFT `h` with a threshold `T` (A13) is also compared with the pixels of every
+   HFT `k` of its own study area (those of step 3): `fit_matrix.csv` has the % of the pixels of `k` with
+   `s ≥ T`. `SelfSim_pct` is that % for `k = h`, `StudySim_pct` the % of all the HFT pixels of the study area with
+   `s ≥ T`, and `SelfFit_pct` the % of those that are `h` (the precision of the map in the study area). A robust map
+   finds its own HFT and little else of the study area.
+
 Differences with `ehab_optim.py`, besides the grids: the pixels outside the ecoregion are NoData (they were 0 in
 all the variables and got a similarity); missing values are left out (they were interpolated along the rows of the
 raster); there is no random noise; the HFT pixels are on the same grid as the ecoregion pixels (they could be one
 pixel off); the threshold is not rounded to two decimals; and an HFT with few pixels or a singular covariance is
-reported in `Status` instead of stopping the run or writing `None`.
+reported in `Status` instead of stopping the run or writing `None`; and by default the covariance is the robust
+MCD.
 
 ## A13. Landscape metrics and indices of the study area
 
@@ -955,10 +972,14 @@ of the similarity. HFTs without `HSR` (too few pixels, no similar pixels) are le
 - Murtagh, F., & Legendre, P. (2014). Ward's hierarchical agglomerative
   clustering method: which algorithms implement Ward's criterion? *Journal of
   Classification*, 31, 274-295.
+- Rousseeuw, P. J. (1984). Least median of squares regression. *Journal of the American Statistical
+  Association*, 79(388), 871-880. https://doi.org/10.1080/01621459.1984.10477105
 - Rousseeuw, P. J. (1987). Silhouettes: a graphical aid to the
   interpretation and validation of cluster analysis. *Journal of
   Computational and Applied Mathematics*, 20, 53-65.
   https://doi.org/10.1016/0377-0427(87)90125-7
+- Rousseeuw, P. J., & Van Driessen, K. (1999). A fast algorithm for the minimum covariance determinant estimator.
+  *Technometrics*, 41(3), 212-223. https://doi.org/10.1080/00401706.1999.10485670
 - Satopää, V., Albrecht, J., Irwin, D., & Raghavan, B. (2011). Finding a
   "Kneedle" in a haystack: detecting knee points in system behavior. *31st
   International Conference on Distributed Computing Systems Workshops*,

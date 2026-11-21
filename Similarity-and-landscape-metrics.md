@@ -62,6 +62,7 @@ stopped keeps the previous results). With Guajares (6 variables, 8 HFTs, an ecor
 | `ECOSIM_CUT` | `''` | Cut of the tree whose HFTs are compared: `''` = the suggested cut of each ID (`_optim`), or `'p10'` to `'p90'`. With `SIMIL` 1 or 2 there is only one. |
 | `ECOSIM_RESOLUTION` | `0` | Pixel size of the similarity, in metres: `0` = the pixel of the ecoregion variables, or a multiple of it (e.g. `200`, `500`, `1000`). See [Pixel size](#pixel-size-of-the-similarity). |
 | `ECOSIM_STAT` | `'mean'` | Statistic of the similarity of the HFT pixels that is the threshold of the similar areas: `'mean'` (column `AveHFTSim`) or `'median'` (`MedianHFTSim`), as `ehab_optim.py` and `ehab_optim_median.py`. |
+| `ECOSIM_COVARIANCE` | `'mcd'` | Mean and covariance of the pixels of each HFT: `'mcd'` = robust, the Minimum Covariance Determinant (mixed pixels at the edges of the HFT, roads or other outliers do not widen it), or `'classic'` = with all its pixels, as `ehab_optim.py`. See [Robust covariance and fit in the study area](#robust-covariance-and-fit-in-the-study-area). |
 | `ECOSIM_NEIGHBOURS` | `8` | Neighbours of the patches of similar pixels: `8` (also through a corner, as eHabitat+) or `4` (only through a side: more, smaller patches). |
 | `ECOSIM_MIN_COVER` | `0.5` | Minimum fraction of a similarity pixel covered by an HFT for the pixel to belong to it. |
 | `ECOSIM_ECOREGIONS` | `''` | Polygons of the ecoregions: `''` = `ecoregions.gpkg` next to the ecoregion variables, or a file of your own (field `ECO_ID`, or its first integer field; a relative path is relative to the repository folder). |
@@ -137,6 +138,34 @@ and `HSR`, `THR` and `THDI` refer to that area: how much similar land the HFTs h
 number of RESOLVE ecoregions that the HFTs touch (from the ecoregion folder of the variables of the HFTs, or
 `ECOSIM_ECOREGIONS`).
 
+## Robust covariance and fit in the study area
+
+**Robust covariance.** The similarity of a pixel is the χ² probability of its Mahalanobis distance to the mean and
+covariance of the pixels of the HFT. The classic covariance takes all of them, so a few pixels that do not belong to
+the HFT (mixed pixels at its edges, a road, a field, a cloud left in the composite) widen it and make the whole
+ecoregion look more similar than it is. With `ECOSIM_COVARIANCE = 'mcd'` (the default) the mean and covariance are
+those of the **Minimum Covariance Determinant** (MCD; Rousseeuw, 1984; FastMCD of Rousseeuw & Van Driessen, 1999,
+as `MinCovDet` of scikit-learn or `covMcd` of R): the half of the pixels with the most compact covariance, made
+consistent at the normal distribution and reweighted with all the pixels within its 97.5 % χ² quantile. It resists up
+to half the pixels being outliers. The starts of FastMCD are random, with a fixed seed, so a run always gives the same
+result. An HFT with fewer than 3 pixels per variable, or whose MCD covariance is singular (more than half its pixels
+on a plane, e.g. a variable with few distinct values), uses the classic covariance; `similarity_metadata.txt` says
+which covariance each HFT used and the % of its pixels kept by the MCD, and `hri_results.csv` has it in `Covariance`.
+
+**Fit in the study area.** As a check of the robustness of the maps, every HFT is also compared with the pixels of
+all the HFTs of its own study area (those of its statistics, with their threshold `T`):
+
+- `SelfSim_pct`: % of the pixels of the HFT similar to itself (similarity ≥ `T`).
+- `StudySim_pct`: % of the pixels of the HFTs of the study area similar to the HFT.
+- `SelfFit_pct`: % of those similar pixels that are the HFT itself. A low value means that the map of the HFT also
+  takes other HFTs of the study area as similar: the HFT is not well separated by the variables, and its similar
+  areas in the ecoregion are less specific.
+
+`fit_matrix.csv` has the whole matrix (the % of the pixels of each HFT `hft` similar to each HFT `hft_ref`) and
+`sim_fit_<id>.png` draws it as a heat map, with the HFT similar to itself on the framed diagonal and `SelfFit_pct` at
+the right. With Guajares (cut p25, 500 m pixels), the MCD raised the self-fit of the HFTs from 53-80 % (classic) to
+71-100 %, with fewer similar pixels in the ecoregion (narrower covariances).
+
 ## Results
 
 Every run writes a folder `similarity_<pixel size>m` (`similarity_<pixel size>m_<area>` for a
@@ -153,6 +182,8 @@ folder, with these runs, moves to `<SCENARIO>_previous`.
 | `thdi_res.csv` | Indices of each study area: `TerrEco`, `MarEco`, `TotEco`, `NrHFT`, `SIH`, `THD`, `THR`, `THDI` (`thdi.R`). |
 | `sim_maps_<id>.png` | Similarity map of every HFT in the ecoregion. |
 | `sim_metrics_<id>.png` | Landscape metrics of every HFT and the indices of the study area. |
+| `fit_matrix.csv` | Fit in the study area: % of the pixels of each HFT of the study area (`hft`) similar to each HFT (`hft_ref`). See [Robust covariance and fit in the study area](#robust-covariance-and-fit-in-the-study-area). |
+| `sim_fit_<id>.png` | That matrix as a heat map, with the self-fit of every HFT. |
 | `similarity_metadata.txt` | Options, inputs, grid and the result of every HFT of the run. |
 | `similarity_run.json` | The same for the app (written last: without it the run did not finish). |
 
@@ -172,5 +203,6 @@ at 100 m draw at once.
 | `the HFTs of the ID ... are not all inside the grid of ...` | The comparison area cuts the HFTs (it covers only part of the study area with its buffer) and has no usable folder `study_area`: the HFTs would be measured only with their pixels inside the area. Download the area again with `get_vars_gee.py --area` (it adds `study_area`). |
 | `... has the results of another area (...), whose folder has the same name` | Two area folders give the same name to their results (e.g. `inVars/a_b/ecoregion` and `/elsewhere/a_b/ecoregion`): rename the folder of one of them. |
 | `HFT h: ... (left out, constant in the HFT: <variable>)` / `WARNING: constant in the whole area ...` | That variable has the same value in all the pixels of the HFT (or of the area): its covariance would be singular, so the distance of that HFT is computed without it (one degree of freedom less, `NrVars`). Check the variable if this is not expected (e.g. a coarse variable resampled by nearest neighbour). |
+| `HFT h: ..., classic covariance (...)` | With `ECOSIM_COVARIANCE = 'mcd'`, that HFT used the classic covariance: it has fewer than 3 pixels per variable, or more than half its pixels share the same values (a variable with few distinct values, e.g. resampled by nearest neighbour), so the MCD covariance is singular. Its row of `hri_results.csv` has `Covariance` `classic`. |
 | `no file of the ecoregions` | There is no `ecoregions.gpkg` next to the ecoregion variables nor `ECOSIM_ECOREGIONS`: the variables are taken as one ecoregion (`TerrEco` = 1). |
 | `thdi.R failed` | See the messages of R above it; the similarity maps and `hri_results.csv` are already written. |

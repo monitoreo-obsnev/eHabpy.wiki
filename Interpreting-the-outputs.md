@@ -625,6 +625,11 @@ semi-deciduous forests (298,000 km²), with 100 m pixels. The pixels are those o
 | `HFTArea_ha` | Area of the HFT polygons (from the HFT map) |
 | `SimAreaEco_km2`, `LargPatArea_km2` | Area of the similar pixels and of the largest patch |
 | `PixelSize_m`, `NrVars` | Pixel of the similarity and variables of the distance (degrees of freedom of χ²) |
+| `Covariance` | Covariance of the HFT: `mcd` (robust) or `classic` (`ECOSIM_COVARIANCE`, or too few pixels for the MCD) |
+| `NrSimPixStudy` | Pixels of the HFTs of the study area with a similarity to the HFT at least as high as the threshold |
+| `SelfSim_pct` | % of the pixels of the HFT similar to itself (`NrSimPixHFT / NrPixHFT`) |
+| `StudySim_pct` | % of the pixels of the HFTs of the study area similar to the HFT |
+| `SelfFit_pct` | % of the similar pixels of the study area that are the HFT itself: the fit of its map in the study area |
 | `Status` | `ok`; `few_pixels` (computed with fewer than 3 pixels per variable); `too_few_pixels` (not computed); `no_reference_similarity` (no HFT pixel above 0); `no_similar` (no similar pixel) |
 | `<variable>_pamin`, `_pamax`, `_pamean` | Minimum, maximum and mean of each variable in the pixels of the HFT (ecoregion scale) |
 
@@ -643,6 +648,11 @@ How to read them:
 - **`NrSimPixEco_NrPixHFT_ratio`** shows how much similar land there is, in pieces of any size: HFT 4 has 10.7 times
   its area (225 km²) in 3323 patches, but its largest patch is half its size.
 - **`Aggregation`** separates similar land in a few large patches (high) from many scattered pixels (close to 1).
+- **`SelfFit_pct`** checks the map in the study area itself: near 100 %, what the map takes as similar in the study
+  area is the HFT; low, it also takes other HFTs, whose conditions the variables do not separate from it, and its
+  similar areas in the ecoregion are less specific. `fit_matrix.csv` and `sim_fit_<id>.png` show which HFTs.
+- The examples above were computed with the classic covariance; with the MCD (the default) the covariances are
+  narrower, the thresholds lower and the similar areas smaller.
 - Compare rows only between runs with the same pixel size: with coarser pixels the HFTs have fewer pixels, the
   patches merge and the values change.
 
