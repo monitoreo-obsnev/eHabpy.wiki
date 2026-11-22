@@ -66,6 +66,9 @@ results/<STUDY_AREA>/<SCENARIO>/
     ├── boxplot_<id>_<k>_<cut>_hft_pixels.png    pixel values of each variable by HFT
     ├── heatmap_<id>_<k>_<cut>_hft_profiles.png  median of each variable by HFT
     ├── pca_biplot_<id>_<k>_<cut>_hft.png        PCA of the pixels with the HFTs
+    ├── hft_subclasses_<id>_<k>_<cut>.tif        subclasses of the pixels of the HFTs (HFT_SUBCLASSES)
+    ├── hft_subclasses_<area>_<scenario>_<id>_<k>_<cut>.csv  their area and mean of each variable
+    ├── map_<id>_<k>_<cut>_subclasses.png        their map
     └── similarity_<pixel size>m/                similarity.py: one folder per pixel size
         ├── sim_<id>_hft<h>.tif                  similarity map of every HFT in the ecoregion
         ├── similar_<id>_hft<h>.tif              its similar areas
@@ -501,6 +504,41 @@ variance explained by each component is in the panel titles (39.0, 23.4 and
 In the example the three vegetation indices point together along PC1 (they
 carry the same information), with the green HFT on their side, and
 temperature points towards HFTs 4 and 2.
+
+## Subclasses of the pixels of the HFTs (`hft_subclasses_<id>_<k>_<cut>.tif`, `map_<id>_<k>_<cut>_subclasses.png`)
+
+Only with `HFT_SUBCLASSES = True` (see
+[how they are made](How-the-HFT-model-works#subclasses-of-the-pixels-of-the-hfts-hft_subclasses)).
+The HFTs are made of whole segments; the subclasses divide the **pixels** of
+each HFT where they differ as much as the HFTs differ from each other, so they
+show what changes inside the segments (e.g. a wet meadow that is only part of
+a segment). How many there are follows from each cut: the finest cuts usually
+get more subclasses than HFTs and those of the broadest ones are not divided
+(in Guajares, 54 subclasses for the 28 HFTs of `p10`, 9 for the 6 of `p25`,
+and one per HFT in `p50`, `p75` and `p90`).
+
+- **`hft_subclasses_<id>_<k>_<cut>.tif`**: the subclass of every pixel, as the
+  code `100 × HFT + subclass` (`2201` is the subclass `22.1`, the largest one
+  of HFT 22), `0` outside the HFTs; on the grid of the variables, for a GIS.
+- **`map_<id>_<k>_<cut>_subclasses.png`**: their map, each subclass in a shade
+  of the colour of its HFT (from the darkest, the largest, to the lightest; an
+  HFT that is not divided keeps its colour), with the area of each
+  in the legend; its `.csv` has the subclass, its HFT, code, area, colour and
+  the centroid of its pixels. The subclasses follow the pixels, so the map
+  has more isolated pixels than that of the HFTs.
+- **`hft_subclasses_<area>_<scenario>_<id>_<k>_<cut>.csv`**: one row per
+  subclass with the columns of `hft_means_` (below): its HFT, code, colour,
+  pixels, part of the area of its HFT (`pct_of_HFT`), the least reduction of
+  the sum of squares that a division needed in this cut
+  (`division_threshold`), its area and the mean of its pixels in each
+  variable (after `area_pct`).
+- **`r2_<id>_cuts.csv`** gets two columns: `subclasses`, how many there are in
+  each cut, and `r2_subclasses`, the part of the variance of the pixels they
+  explain (compare it with `r2`, that of the HFTs).
+
+In the desktop app, **Subclasses** above the map of the results shows them
+under the edges of the HFTs (whose popup still works), with their legend.
+The comparator of HFTs skips the tables of the subclasses.
 
 ## Tables of the HFTs, to compare study areas (`hft_means_<area>_<scenario>_<id>_<k>.csv`, `hft_stats_<area>_<scenario>_<id>_<k>.csv`)
 

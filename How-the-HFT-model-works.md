@@ -700,6 +700,63 @@ compact HFTs but, by construction, less separable ones.
    10 HFTs pass every check except the contrast of the lightest colours with
    a white background.
 
+### Subclasses of the pixels of the HFTs (`HFT_SUBCLASSES`)
+
+The HFTs group whole segments by the mean of their pixels, so what changes
+inside a segment is lost: a wet meadow that is only part of a segment is
+averaged with the rest of it. With `HFT_SUBCLASSES = True`, after each cut the
+**pixels** of every HFT are also divided into subclasses (`subclasses.R`):
+
+1. The variables of the pixels of the HFTs are standardized with their mean
+   and standard deviation (`z`).
+2. **Threshold of the cut**: the cost of Ward of merging the two most similar
+   HFTs, the increase of the sum of squares of the pixels
+   ```math
+   T = \min_{a \ne b} \frac{n_a n_b}{n_a + n_b} \lVert \bar z_a - \bar z_b \rVert^2
+   ```
+   with `n` the pixels of each HFT and $\bar z$ their mean (only the HFTs
+   that could be divided, of 20 pixels or more, if there are two: an HFT of a
+   few pixels would give a cost near 0). A cut with many, similar HFTs (`p10`)
+   has a lower threshold than one with few, different HFTs (`p90`).
+3. **Bisection**: each HFT starts as one subclass. The subclass whose division
+   in two by k-means (10 random starts on at most 50,000 of its pixels, then
+   Lloyd with all of them) most reduces the sum of squares of its pixels is
+   divided, and so on, while the reduction is at least `T`: a subclass
+   separates its pixels at least as much as the most similar HFTs are
+   separated. So the number of subclasses follows from the variability of the
+   HFTs of each cut, without another parameter: a heterogeneous HFT gets
+   several, a homogeneous one is not divided (a single subclass, e.g. `22.1`;
+   at most 99 per HFT, halves of at least 10 pixels). So the broad cuts
+   (`p50`-`p90`), whose HFTs are very different, usually keep one subclass per
+   HFT, and the fine ones get more subclasses than HFTs.
+4. The pixels with data in only some of the variables go to the nearest
+   subclass of their HFT (mean distance in the variables with data).
+
+The subclasses stay inside their HFT and are numbered from the largest:
+`22.1`, `22.2`... (code `100 × HFT + subclass` in the GeoTIFF). They follow the
+pixels, not the segments, so their map has more isolated pixels than that of
+the HFTs. The similarity (A12) and the comparator use the HFTs, not the
+subclasses. The subclasses use all the values of the pixels, also with
+`CLIP_PERCENTILE` (which only clips them for the tree), so they can set apart
+extreme pixels. The threshold is the cost of Ward weighted by area: with
+`CLASS_METHOD = 'ward'` (unweighted) two small, similar HFTs can make it low,
+and the subclasses many more (in Guajares, 369 for the 45 HFTs of `p10`,
+against 54 for 28 with `'ward_area'`).
+
+**Test with the borreguiles of Sierra Nevada** (wet meadows above 2,000 m,
+7 variables, 5.5 million pixels of 10 m, two segmentations, 10, 20 and 30 HFTs,
+five seeds of k-means): the threshold gave 1.6 to 2.3 times as many classes as
+HFTs (16, 39-45 and 66-68), the same with every seed (adjusted Rand index
+0.97-1). The class that best matched a map of borreguiles made with a Random
+Forest (Jaccard index) was better than with Ward cut into the same number of
+classes in 6 of 6 cases (0.14-0.23 against 0.09-0.18), and so was the one that
+best matched the official habitat 6230 in 5 of 6. Ward divides an HFT rich in
+borreguil into HFTs with 41, 27 and 15 % of borreguil because half of its area
+is in segments that are only partly borreguil; its subclasses separated it
+into 57 and 8 %. The Random Forest used these variables pixel by pixel, which
+favours the subclasses: the official habitat, independent but coarse, is the
+fairer check.
+
 ## A7. How the figures are computed
 
 - **Threshold plot**: `MI_k`, `VAR_k` and the score of the method of A5
