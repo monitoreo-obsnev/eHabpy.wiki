@@ -4,8 +4,8 @@ homogeneous environmental conditions, as described by the input variables
 (`segm_optim` folder):
 
 1. divides each study area, plus a buffer around it, into patches of similar
-   conditions (**segments**) at nine levels of detail (segmentation
-   **thresholds** 0.1 to 0.9);
+   conditions (**segments**) at several levels of detail (segmentation
+   **thresholds**, by default the nine from 0.1 to 0.9);
 2. selects the threshold that best balances the homogeneity inside the
    segments and the differences between neighbouring segments;
 3. groups the segments of that threshold into HFTs with a hierarchical
@@ -28,7 +28,7 @@ python3 run_hft.py   # every step that is needed, in order
 `run_hft.py` runs these steps, which can also be run one by one:
 
 ```
-python3 segmentation_pca_par.py  # segments at 9 thresholds (up to the fixed one, if any)
+python3 segmentation_pca_par.py  # segments at the thresholds of SEGM_THRESHOLDS (up to the fixed one, if any)
 python3 get_mean_median_var.py   # statistics of every segment
 python3 moranvar.py              # Moran's I, variance and threshold, then runs
                                  # moranvar_plots.R: HFTs and plots
@@ -45,7 +45,8 @@ are connected and which files each one reads and writes.
 
 > **Names in the code.** eHabitat was first written for protected areas of the
 > WDPA, so in the scripts and file names an area ID is often called `park`,
-> `pa` or `wdpaid`, and the threshold index `k` (1 to 9) is sometimes called
+> `pa` or `wdpaid`, and the threshold index `k` (the position of the threshold
+> in `SEGM_THRESHOLDS`: 1 to 9 for 0.1 to 0.9) is sometimes called
 > `ecoregion`. They mean the same as *area ID* and *threshold index* in this
 > tutorial.
 
@@ -514,9 +515,11 @@ are in Spanish; this table explains each option in English. The options marked
 | `PA_BUFFER` | you | `500` | Distance (map units, rounded up to whole pixels) by which the bounding box of each ID is grown. `0`: the bounding box only. |
 | `SEGM_PCA` | you | `True` | Input of the segmentation. `True`: the first three axes of a standardised PCA of the variables of `ENV_VARS0`. `False`: the variables of `ENV_VARS0` themselves, without PCA (default `True` when the option is missing). |
 | `CLIP_PERCENTILE` | you | `0` | Clipping of the extreme values before the segmentation and the classification: every layer of `i.segment` (PC1-PC3, or the variables with `SEGM_PCA = False`) and every variable of the classification is clipped to its percentiles `CLIP_PERCENTILE` and `100 - CLIP_PERCENTILE` (e.g. `0.5`: 0.5 to 99.5 %). `0`: no clipping. The plots and the statistics of the HFTs always use the original values. |
+| `SEGM_THRESHOLDS` | you | `[0.1, 0.2, ..., 0.9]` | Thresholds of the segmentation, greater than 0 and smaller than 1, at most 99, written from the lowest to the highest without repeating any (otherwise the scripts stop with an error; the app sorts them). Each one is known by its position `k` in the list, which names its files. Lower thresholds give smaller segments, e.g. `[0.02, 0.04, 0.06, 0.08, 0.1]` for very small habitats, with a smaller `MIN_SEGM_SIZE` (default the nine of 0.1 to 0.9 when the option is missing). See below. |
 | `MIN_SEGM_SIZE` | you | `0` | Minimum size of a segment, in pixels: `0` = automatic (the square root of the analysed pixels of each area), a number = the same in every area (e.g. `100` = 1 ha with 10 m pixels). |
 | `SMALL_SEGM_RADIUS` | you | `10` | Radius, in pixels, used to merge the segments smaller than the minimum size into a neighbouring segment (default `5` when the option is missing). |
-| `THRESHOLD_METHOD` | you | `'f'` | How the segmentation threshold is chosen among 0.1 to 0.9: `'f'`, `'gs'`, `'gs_fixed'`, `'crossing'`, `'crossing_first'`, or a number for a fixed threshold (e.g. `0.5`, which also stops the segmentation at that threshold and shows only its results, saving time). See below and [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold). |
+| `SMALL_SEGM_MERGE` | you | `'frequent'` | Which larger segment within that radius a small segment joins: `'frequent'` the most frequent within the radius (the rule of eHabpy up to now), `'similar'` the most similar (closest means in the layers of the segmentation) (default `'frequent'` when the option is missing). |
+| `THRESHOLD_METHOD` | you | `'f'` | How the segmentation threshold is chosen among those of `SEGM_THRESHOLDS`: `'f'`, `'gs'`, `'gs_fixed'`, `'crossing'`, `'crossing_first'`, or a number for a fixed threshold, one of `SEGM_THRESHOLDS` (e.g. `0.5`, which also stops the segmentation at that threshold and shows only its results, saving time). See below and [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold). |
 | `THRESHOLD_ALPHA` | you | `0.5` | Only with `'f'`: weight of the variance inside the segments against Moran's I (`1` the same, `0.5` half, `2` double). |
 | `MORAN_NEIGHBOURS` | you | `'rook'` | Neighbours of a segment for Moran's I: `'rook'` the segments that share an edge with it, `'queen'` also those that only touch a corner. |
 | `CLASS_METHOD` | you | `'ward_area'` | How the segments are classified into HFTs: `'ward_area'` (Ward weighted by area on standardised means), `'ward_area_kmeans'` (the same and then weighted k-means) or `'ward'` (the original method). See below and [A6](How-the-HFT-model-works#a6-classification-of-the-segments-into-hfts). |
@@ -568,19 +571,39 @@ Choosing the options:
   with many variables. The statistics and the classification into HFTs do
   not change. In both cases `i.segment` scales each layer to
   its range in the working region of the ID, so the units of the variables do
-  not matter, and the same thresholds (0.1 to 0.9) are evaluated. With fewer
+  not matter, and the same thresholds (`SEGM_THRESHOLDS`) are evaluated. With fewer
   than three variables use `False`. See
   [A3](How-the-HFT-model-works#a3-segmentation-segmentation_pca_parpy).
-- **`MIN_SEGM_SIZE`** and **`SMALL_SEGM_RADIUS`**: by default (`MIN_SEGM_SIZE = 0`)
-  the minimum size of a segment is the square root of the number of analysed
-  pixels (`minarea`, e.g. 1180 pixels = 11.8 ha in the Guajares example), so it
-  grows with the size of each area; a number sets the same minimum, in pixels,
-  in every area (with 3000 the Guajares example gave 185 segments at 0.2
-  instead of 341). Smaller segments, often fragments isolated by NoData
-  pixels, join the most frequent larger segment within this radius. A larger
-  radius gathers more nearby fragments into the same segment, so a segment may
-  be made of several close patches. See
+- **`MIN_SEGM_SIZE`**, **`SMALL_SEGM_RADIUS`** and **`SMALL_SEGM_MERGE`**: by
+  default (`MIN_SEGM_SIZE = 0`) the minimum size of a segment is the square
+  root of the number of analysed pixels (`minarea`, e.g. 1180 pixels = 11.8 ha
+  in the Guajares example), so it grows with the size of each area; a number
+  sets the same minimum, in pixels, in every area (with 3000 the Guajares
+  example gave 185 segments at 0.2 instead of 341). `i.segment` merges smaller
+  segments into their most similar neighbour; the fragments still smaller,
+  isolated by NoData pixels or cut by the outline, join the most frequent larger segment
+  within this radius, whether it is similar or not, or, with
+  `SMALL_SEGM_MERGE = 'similar'`, the most similar one (that of closest means
+  in PC1-PC3, or in the variables with `SEGM_PCA = False`). A larger radius
+  gathers more nearby fragments into the same segment, so a segment may be
+  made of several close patches. See
   [A3](How-the-HFT-model-works#a3-segmentation-segmentation_pca_parpy).
+- **`SEGM_THRESHOLDS`**: the nine thresholds of 0.1 to 0.9 suit most study
+  areas. When the habitats are small compared with the segments of 0.1 (e.g.
+  narrow riparian strips or small wetlands), a lower list such as
+  `[0.02, 0.04, 0.06, 0.08, 0.1]` gives smaller segments, but none smaller
+  than the minimum size (`minarea`, 11.8 ha in the Guajares example), whatever
+  the thresholds: lower `MIN_SEGM_SIZE` too. Each threshold
+  starts from the segments of the previous one, so the list itself changes
+  the segments, and the threshold chosen by `THRESHOLD_METHOD` depends on the
+  thresholds tested. Every threshold adds time, and the classification into
+  HFTs compares every pair of segments of every threshold tested: it needs
+  about 70 bytes × (number of segments)² of the threshold with the most
+  segments (the lowest; with a fixed threshold, that one), about 7 GB with
+  10,000 segments and 16 GB with 15,000 (the segmentation warns above 4 GB).
+  Changing it repeats the segmentation. See
+  [A3](How-the-HFT-model-works#a3-segmentation-segmentation_pca_parpy) and
+  [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold).
 - **`THRESHOLD_METHOD`**: every method looks for the threshold whose
   segments are homogeneous inside (low variance) and different from their
   neighbours (low Moran's I); they differ in how they weigh both measures.
@@ -590,9 +613,11 @@ Choosing the options:
   thresholds, from fewer segments (144 against 354 at 0.1). `'gs'` is the classical Global Score and `'gs_fixed'` a
   version that does not depend on the thresholds tested. `'crossing'` is the
   original method of eHabitat+, which tends to choose coarse thresholds. A
-  number fixes the threshold (e.g. `0.5`), for example to compare scenarios.
+  number fixes the threshold (e.g. `0.5`, one of `SEGM_THRESHOLDS`), for
+  example to compare scenarios.
   [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold) explains each method, the test and
-  when to use each one. Changing it repeats only the last two steps.
+  when to use each one. Changing a method repeats only the last two steps;
+  setting or changing a fixed threshold also repeats the segmentation.
 - **`THRESHOLD_ALPHA`** (only with `'f'`): below 1 the threshold moves up
   (fewer, larger segments), above 1 it moves down (more, smaller segments).
 - **`MORAN_NEIGHBOURS`**: when many pixels have no data (e.g. masked water,
@@ -730,7 +755,7 @@ warning.
 
 | Step | Runs again when this changed (or a step before it ran again) |
 |---|---|
-| 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SMALL_SEGM_RADIUS`, `MIN_SEGM_SIZE`, `CLIP_PERCENTILE`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py` |
+| 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SEGM_THRESHOLDS`, `SMALL_SEGM_RADIUS`, `SMALL_SEGM_MERGE`, `MIN_SEGM_SIZE`, `CLIP_PERCENTILE`, a fixed `THRESHOLD_METHOD`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py` |
 | 8. Statistics of the segments | `STAT_AGG`, `RESOLUTION`, `ENV_VARS`, the files of `../inVars`, `get_mean_median_var.py`, `ehab_segm_core.py` |
 | 9. Moran's I, variance and threshold | `THRESHOLD_METHOD`, `THRESHOLD_ALPHA`, `MORAN_NEIGHBOURS`, `moranvar.py` |
 | 9. HFTs and plots | `SIMIL`, `SIMIL_CUTS`, `CLASS_METHOD`, `CLIP_PERCENTILE`, `SCENARIO`, `moranvar_plots.R` (e.g. its option `upper`), `CreateRadialPlot.R` |
@@ -774,21 +799,22 @@ for the details) it:
    first three components (with `SEGM_PCA = False` it skips the PCA and uses
    the variables themselves);
 3. segments the components (or the variables) with region growing (`i.segment`) at the
-   thresholds 0.1, 0.2, ..., 0.9, each one starting from the segments of the
-   previous one: low thresholds give many small segments, high thresholds a
-   few large ones;
+   thresholds of `SEGM_THRESHOLDS` (by default 0.1, 0.2, ..., 0.9), each one
+   starting from the segments of the previous one: low thresholds give many
+   small segments, high thresholds a few large ones;
 4. merges the segments smaller than the minimum size into a neighbouring one;
-5. saves every segmentation as `shp/park_segm_<id>_<k>.shp` (`k` = 1 to 9 for
-   thresholds 0.1 to 0.9) and a mask of every segment as
-   `tiffs/pa_<segm_id>.tif`.
+5. saves every segmentation as `shp/park_segm_<id>_<k>.shp` (`k` = 1, 2, ...:
+   the position of the threshold in `SEGM_THRESHOLDS`, 1 to 9 for 0.1 to 0.9)
+   and as a raster of its segments, `tiffs/segm_<id>_<k>.tif`, and the value of
+   every `k` in `csv/segm_thresholds.csv`.
 
 The IDs are processed in parallel, one per worker (`EHAB_NPROC`, by default
 the number of CPU cores - 1), each in its own temporary GRASS mapset. With a
 single ID only one core is used. `i.segment` may use up to 10 GB of memory
 per worker: with several IDs and limited RAM, reduce `EHAB_NPROC`.
 
-When it finishes, `csv/segm_done.csv` lists the IDs done and `shp/` has nine
-segmentations per ID. Opening them in QGIS shows how the segments grow with
+When it finishes, `csv/segm_done.csv` lists the IDs done and `shp/` has one
+segmentation per threshold and ID (nine by default). Opening them in QGIS shows how the segments grow with
 the threshold. If it is interrupted, running it again resumes it: the IDs
 already done are skipped and an interrupted ID starts again from scratch. If
 something it depends on changed in the meantime (or with `FORCE_RESTART =
@@ -813,9 +839,10 @@ run_batch_all()
 exit()
 ```
 
-For every segment of every threshold it reads the pixels of each variable
-from `../inVars` under the mask of the segment and computes the mean (or
-median, `STAT_AGG`), the variance and the number of pixels. The results are
+For every threshold it reads the raster of the segments and, one variable of
+`../inVars` after the other, computes for all the segments at once the mean
+(or median, `STAT_AGG`), the variance and the number of pixels of each one
+(seconds, also with tens of thousands of segments). The results are
 saved in `csv/park_<id>_hri_results<k>.csv`, one row per segment (see
 [A4](How-the-HFT-model-works#a4-statistics-of-the-segments)). Running it again replaces these files.
 

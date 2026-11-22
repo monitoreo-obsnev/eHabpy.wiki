@@ -8,7 +8,7 @@ areas around the PA and the PA extent, as well as some landscape metrics and ind
 PA.
 
 The habitats are mapped as **Habitat Functional Types (HFTs)**: the input variables are segmented with GRASS GIS at
-nine thresholds, the threshold is chosen with Moran's I and the variance of the segments, and the segments are
+several thresholds (by default the nine from 0.1 to 0.9), the threshold is chosen with Moran's I and the variance of the segments, and the segments are
 classified into HFTs with a hierarchical (Ward) classification, cut at several heights of the tree. Then every HFT
 is compared with the rest of its ecoregion (Mahalanobis distance of every pixel to the HFT, as a χ² probability),
 which gives maps of similarity, the similar areas and their landscape metrics, and the indices of habitat diversity
@@ -48,9 +48,9 @@ flowchart TD
     CFG[/"config.py (options, SCENARIO), palist.csv"/]
     STATE[("run_state.json (hft_state.py)<br>imported files and inputs of every step")]
     subgraph RUN ["<b>run_hft.py</b>"]
-        SEG["<b>segmentation_pca_par.py</b><br>for every area ID, in parallel:<br>PCA (if SEGM_PCA), region growing at 9 thresholds,<br>merging of small segments"]
-        SEGOUT[/"shp/park_segm_ID_K.shp<br>tiffs/pa_SEGMID.tif<br>csv/park_ID_K.csv"/]
-        STAT["<b>get_mean_median_var.py</b> + ehab_segm_core.py<br>mean or median, variance and size<br>of every variable in every segment"]
+        SEG["<b>segmentation_pca_par.py</b><br>for every area ID, in parallel:<br>PCA (if SEGM_PCA), region growing at every threshold<br>of SEGM_THRESHOLDS (9 by default), merging of small segments"]
+        SEGOUT[/"shp/park_segm_ID_K.shp<br>tiffs/segm_ID_K.tif<br>csv/park_ID_K.csv"/]
+        STAT["<b>get_mean_median_var.py</b> + ehab_segm_core.py<br>mean or median, variance and size<br>of every variable in every segment,<br>all the segments at once"]
         HRI[/"csv/park_ID_hri_resultsK.csv"/]
         MOR["<b>moranvar.py</b><br>Moran's I of the segment means and<br>area-weighted variance, per variable and threshold;<br>choice of the threshold (THRESHOLD_METHOD)"]
         MOROUT[/"csv/ID_threshold.csv, csv/ID_moran_mean.csv, csv/ID_var_mean.csv<br>shp/park_segm_ID_K_diss.shp"/]

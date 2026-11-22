@@ -15,11 +15,16 @@ Every plot comes with a table of the data it draws, with the same name and the e
 `p25/heatmap_1_7_p25_optim_hft_profiles.png` and `.csv`), so that the values can be reused or the plot drawn again
 with other tools. Like the other tables of eHabitat+, they are separated by spaces, with a header, `NA` for missing
 values and 6 significant digits; colours (`"#RRGGBB"`) are quoted. They read with `read.table(f, header = TRUE)` in R
-and `pandas.read_csv(f, sep = ' ')` in Python.
+and `pandas.read_csv(f, sep = ' ')` in Python. Read the column `segm_id` as text: R holds IDs above 2,147,483,647 (10
+digits, e.g. with a `SEGM_THRESHOLDS` other than the default one) as decimal numbers, which it may write in scientific
+notation and rounds above 15 digits (long area IDs), and pandas rounds them when the column has missing values (the
+merge rows of `hclust_*_segms_mean.csv`), e.g.
+`read.table(f, header = TRUE, colClasses = c(segm_id = 'character'))` and
+`pandas.read_csv(f, sep = ' ', dtype = {'segm_id': str})`.
 
 | Plot | Its `.csv` |
 |---|---|
-| `<id>_moran_var_mean.png` | Per threshold: segments, Moran's I and variance (relative and rescaled), score of `THRESHOLD_METHOD`, the rescaled score drawn, the selected threshold and the crossing point (methods `crossing`). |
+| `<id>_moran_var_mean.png` | Per threshold: its index `k` (`threshold`, the position on the x axis) and value (`threshold_value`, the labels of the axis), segments, Moran's I and variance (relative and rescaled), score of `THRESHOLD_METHOD`, the rescaled score drawn, the selected threshold and the crossing point (methods `crossing`, as a position `k`). |
 | `r2_<id>_hfts.png` | R² and silhouette (not drawn) by threshold and number of HFTs, with the curve of the selected threshold, its bend and the cuts drawn on it. |
 | `cor_<id>_vars.png` | The correlation matrix (the plot draws its lower triangle). |
 | `hft_tree_<id>_<k>.png` | HFT of each cut for every HFT of `p10`, with area, colour, position, R² and silhouette of each cut, and the suggested cut. |
@@ -38,6 +43,7 @@ and `pandas.read_csv(f, sep = ' ')` in Python.
 results/<STUDY_AREA>/<SCENARIO>/
 ├── processing_metadata.txt              options used for the run
 ├── overall_optim_thresholds.csv         selected threshold of every ID
+├── segm_thresholds.csv                  value of every threshold index k (SEGM_THRESHOLDS)
 ├── <id>_moran_var_mean.png              threshold selection plot (every .png has its .csv)
 ├── <id>_optim_thresholds.csv            Moran's I, variance and score of every threshold
 ├── r2_<id>_hfts.png                     variance explained by the HFTs, by number of HFTs
@@ -73,7 +79,9 @@ Next to it, `results/<STUDY_AREA>` holds the folders of the other scenarios
 and `<SCENARIO>_previous`, with the run of the scenario before the last one.
 
 In the file names `<id>` is the area ID, `<k>` the index of the selected
-threshold (`6` is threshold 0.6) and `<cut>` the cut of the tree (`p10`,
+threshold, its position in `SEGM_THRESHOLDS` (`6` is threshold 0.6 with the
+default nine of 0.1 to 0.9; the value of every `k` is in `segm_thresholds.csv`
+of the same folder) and `<cut>` the cut of the tree (`p10`,
 `p25`, `p50`, `p75` or `p90`; only with `SIMIL = 3`), followed by `_optim` in
 the suggested cut (e.g. `map_1_5_p25_optim_segms_hclust.png` and
 `park_segm_1_5_p25_optim_class.shp`). All the figures have the same title
@@ -119,7 +127,10 @@ default options (`THRESHOLD_METHOD = 'f'`, `CLASS_METHOD = 'ward_area'`); the
 other figures of this section, from the run with `PA_BUFFER = 5000` and the
 original methods (threshold 0.6).*
 
-- **x axis**: threshold index `k` (1 to 9 for thresholds 0.1 to 0.9).
+- **x axis**: the thresholds tested (`SEGM_THRESHOLDS`, by default 0.1 to
+  0.9), one per index `k`, equally spaced and labelled with their value (its
+  `.csv` has the index `k` in `threshold`; `segm_thresholds.csv` has the value
+  of every `k`).
 - **Black (M.I)**: Moran's I of the segment means, rescaled to 0-1 over the
   thresholds and averaged over the variables. High values: neighbouring
   segments are alike (the area is split more than needed).
@@ -152,15 +163,19 @@ and run `python3 run_hft.py`.
 ## Threshold tables (`<id>_optim_thresholds.csv`, `overall_optim_thresholds.csv`)
 
 - `<id>_optim_thresholds.csv` (a copy of `csv/<id>_threshold.csv`): one row
-  per threshold with `threshold` (index `k`), `segments`, `isolated`
+  per threshold with `threshold` (index `k`, the position of the threshold in
+  `SEGM_THRESHOLDS`; its value is in `segm_thresholds.csv`, and the desktop app
+  shows it next to `k`), `segments`, `isolated`
   (segments without neighbours for Moran's I), `moran` (mean of `|I|` over
   the variables), `var_rel` (variance inside the segments over the total
   variance of the pixels, mean over the variables), `moran_norm` and
   `var_norm` (the black and green curves), `score` (score of the method; `NA`
   with `'crossing'` or a fixed threshold) and `selected` (1 for the threshold
   used).
-- `overall_optim_thresholds.csv`: one row per ID with the threshold used (e.g.
-  `1 0.5`). The HFTs are the segments of this threshold.
+- `overall_optim_thresholds.csv`: one row per ID with the value of the
+  threshold used (e.g. `1 0.5`). The HFTs are the segments of this threshold.
+- `segm_thresholds.csv`: `k value`, the value of every threshold index `k` of
+  the file names and tables (a copy of `csv/segm_thresholds.csv`).
 
 ## Correlation between the variables (`cor_<id>_vars.png`)
 
@@ -305,7 +320,8 @@ The silhouette is also in:
 
 ## Run metadata (`processing_metadata.txt`)
 
-Date, study area, IDs processed, every option of `config.py`, the option
+Date, study area, IDs processed, the thresholds of the segmentation (`k:
+value`), every option of `config.py`, the option
 `upper` of `moranvar_plots.R` and, at the end, the suggested cut of every ID, with its R² and silhouette.
 Keep it with the results to know how they were produced.
 
@@ -391,7 +407,7 @@ segment and these fields:
 | Field | Content |
 |---|---|
 | `hclst_m` | HFT of the segment in this cut. |
-| `segm_id` | Segment ID: area ID, threshold index and a 5-digit segment number (`1600001`: area 1, threshold 0.6, segment 1). |
+| `segm_id` | Segment ID (text): area ID, threshold index and a 5-digit segment number (`1600001`: area 1, threshold 0.6, segment 1); with a `SEGM_THRESHOLDS` other than the nine of 0.1 to 0.9, a 2-digit threshold index and a 7-digit segment number (`1030000001`: area 1, third threshold, segment 1). |
 | `cat`, `label` | Segment number and (empty) label of the GRASS vector. |
 | `cat_pa`, `wdpaid` | Area ID. |
 | one field per variable | Relative profile of the HFT (the values of the radar plot, 0-1). The names are shortened to 10 characters by the shapefile format, in the order of `ENV_VARS` (e.g. `G_1_NDV`). When the variable names only differ at the end and the shortened names would not fit, they are `V1_`, `V2_`... followed by the start of the part of the name that differs (e.g. `V1_Clay`). |

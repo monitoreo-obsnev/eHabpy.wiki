@@ -12,9 +12,9 @@ flowchart TD
     CFG[/"config.py (options, SCENARIO), palist.csv"/]
     STATE[("run_state.json (hft_state.py)<br>imported files and inputs of every step")]
     subgraph RUN ["<b>run_hft.py</b>"]
-        SEG["<b>segmentation_pca_par.py</b><br>for every area ID, in parallel:<br>PCA (if SEGM_PCA), region growing at 9 thresholds,<br>merging of small segments"]
-        SEGOUT[/"shp/park_segm_ID_K.shp<br>tiffs/pa_SEGMID.tif<br>csv/park_ID_K.csv"/]
-        STAT["<b>get_mean_median_var.py</b> + ehab_segm_core.py<br>mean or median, variance and size<br>of every variable in every segment"]
+        SEG["<b>segmentation_pca_par.py</b><br>for every area ID, in parallel:<br>PCA (if SEGM_PCA), region growing at every threshold<br>of SEGM_THRESHOLDS (9 by default), merging of small segments"]
+        SEGOUT[/"shp/park_segm_ID_K.shp<br>tiffs/segm_ID_K.tif<br>csv/park_ID_K.csv"/]
+        STAT["<b>get_mean_median_var.py</b> + ehab_segm_core.py<br>mean or median, variance and size<br>of every variable in every segment,<br>all the segments at once"]
         HRI[/"csv/park_ID_hri_resultsK.csv"/]
         MOR["<b>moranvar.py</b><br>Moran's I of the segment means and<br>area-weighted variance, per variable and threshold;<br>choice of the threshold (THRESHOLD_METHOD)"]
         MOROUT[/"csv/ID_threshold.csv, csv/ID_moran_mean.csv, csv/ID_var_mean.csv<br>shp/park_segm_ID_K_diss.shp"/]
@@ -104,16 +104,16 @@ flowchart TD
     E --> SP{"SEGM_PCA"}
     SP -- "True" --> F["i.pca -n: standardised PCA of ENV_VARS0<br>group of PC1, PC2 and PC3"]
     SP -- "False" --> F2["copies of the ENV_VARS0 variables<br>on the working region, grouped"]
-    F --> G{"next threshold<br>0.1, 0.2 ... 0.9"}
+    F --> G{"next threshold of SEGM_THRESHOLDS<br>(by default 0.1, 0.2 ... 0.9), k = 1, 2 ..."}
     F2 --> G
-    G -- "0.1: seeds = random map, minsize = minarea" --> H["i.segment region growing<br>Euclidean distance on the layers of the group"]
-    G -- "0.2 to 0.9: seeds = segments of the previous threshold" --> H
+    G -- "the first: seeds = random map, minsize = minarea" --> H["i.segment region growing<br>Euclidean distance on the layers of the group"]
+    G -- "the next ones: seeds = segments of the previous threshold" --> H
     H --> I["copy of the segments,<br>masked to the polygons if CLIP_TO_PA"]
-    I --> J["merge segments smaller than minarea:<br>within SMALL_SEGM_RADIUS, then the nearest"]
-    J --> K["r.to.vect, segm_id = ID + k + 5-digit number<br>shp/park_segm_ID_K.shp"]
-    K --> L["one mask per segment<br>tiffs/pa_SEGMID.tif, csv/park_ID_K.csv"]
+    I --> J["merge segments smaller than minarea:<br>most frequent (or most similar) within SMALL_SEGM_RADIUS, then the nearest"]
+    J --> K["r.to.vect, segm_id = ID + k + segment number<br>shp/park_segm_ID_K.shp"]
+    K --> L["one raster of all the segments<br>tiffs/segm_ID_K.tif, csv/park_ID_K.csv"]
     L --> G
-    G -- "after 0.9" --> M["ID added to csv/segm_done.csv<br>mapset removed"]
+    G -- "after the last one" --> M["ID added to csv/segm_done.csv<br>mapset removed"]
 ```
 
 1. **Working region.** `v.extract` takes the polygons whose `COL_ID` is the
@@ -152,32 +152,66 @@ flowchart TD
    its percentiles `CLIP_PERCENTILE` and `100 - CLIP_PERCENTILE` in the
    working region (`r.quantile`, then `r.mapcalc` into `pax_<id>_clip1`,
    `_clip2`, ...), so that its range is not set by a few extreme pixels.
-5. **Region growing at nine thresholds.** `i.segment` (`method=region_growing`,
+5. **Region growing at every threshold.** `i.segment` (`method=region_growing`,
    `similarity=euclidean`, `iterations=20`, `memory=10000`) merges
    neighbouring segments that are each other's most similar neighbour while
    the Euclidean distance between their values (PC1-PC3, or the variables
    with `SEGM_PCA = False`), each layer scaled to 0-1 with its minimum and
    maximum, is below the threshold (0: only identical pixels merge, 1:
-   everything merges). It runs for the thresholds 0.1 to 0.9:
+   everything merges). It runs for the thresholds of `SEGM_THRESHOLDS`, from
+   the lowest to the highest: by default the nine thresholds 0.1, 0.2, ...,
+   0.9. Each threshold is known by its position `k` in that list (1, 2, ...;
+   `k = 6` is 0.6 with the default list), which names its files
+   (`shp/park_segm_<id>_<k>.shp`, `csv/park_<id>_hri_results<k>.csv`...), and
+   the value of every `k` is written to `csv/segm_thresholds.csv`, from which
+   the later steps take the labels of their plots and tables:
    - (`minarea` is `MIN_SEGM_SIZE` pixels, or, with 0, the square root of the
      pixels with data)
-   - at 0.1 it starts from the seed map and segments smaller than `minarea`
-     are merged into their most similar neighbour (`minsize=minarea`);
-   - from 0.2 on it starts from the segments of the previous threshold
-     (`seeds`), so segments only grow: the nine segmentations are nested, from
-     fine (0.1) to coarse (0.9).
+   - the first threshold of the list starts from the seed map, and segments
+     smaller than `minarea` are merged into their most similar neighbour
+     (`minsize=minarea`);
+   - every next threshold starts from the segments of the previous one
+     (`seeds`), so segments only grow: the segmentations are nested, from fine
+     (the lowest threshold) to coarse (the highest). For the same reason the
+     list itself changes the segments: the segments at 0.1 are not the same
+     when the list starts at 0.02 as when it starts at 0.1.
+
+   A lower list, e.g. `SEGM_THRESHOLDS = [0.02, 0.04, 0.06, 0.08, 0.1]`, gives
+   smaller segments, for very small habitats. But no segment can be smaller
+   than `minarea`, whatever the thresholds (the first threshold uses it as
+   `minsize`, and step 7 merges every smaller segment), so an area has at most
+   about `N / minarea` segments (`sqrt(N)` by default), and a habitat smaller
+   than `minarea` (11.8 ha in the Guajares example) is never a segment of its
+   own: lower `MIN_SEGM_SIZE` too. Each threshold adds to the time of the
+   segmentation and of the later steps. The classification into HFTs
+   ([A6](#a6-classification-of-the-segments-into-hfts)) keeps dense matrices of
+   the distances between every pair of segments, and the R² curves classify
+   every threshold tested, so its memory is set by the threshold with the most
+   segments (the lowest one; with a fixed threshold, that one): about 70 bytes
+   × (number of segments)², e.g. 7 GB with 10,000 segments and 16 GB with
+   15,000 (estimated from a
+   measurement with 6,000 segments, on the safe side). The segmentation prints a warning when an area needs more
+   than 4 GB.
 6. **Clip (optional).** With `CLIP_TO_PA = True` a mask of the polygons of the
    ID is set while copying the segments, so only the pixels inside them are
    kept.
-7. **Merging of small segments.** Region growing leaves small segments, above
-   all fragments isolated by NoData pixels. On the copy of the segments of
+7. **Merging of small segments.** `i.segment` (its `minsize`, at the first
+   threshold) already merges every segment smaller than `minarea` into its
+   most similar neighbour, so what is left smaller are fragments isolated by
+   NoData pixels or cut by the outline of the study area (`CLIP_TO_PA`): in
+   Sierra Nevada (5.5 million pixels) with `MIN_SEGM_SIZE = 25`, 2 segments. On the copy of the segments of
    each threshold (the next threshold still starts from the unmerged
    segments), `merge_small_segments()` works in memory with NumPy and SciPy:
    1. for every segment with fewer than `minarea` pixels, it looks at the
       pixels within `SMALL_SEGM_RADIUS` pixels (Euclidean distance between
       pixel centres) around it, keeps those of larger segments (or of the same
-      size and a larger number, so two segments never swap) and joins the most
-      frequent of them;
+      size and a larger number, so two segments never swap) and joins one of
+      them, by `SMALL_SEGM_MERGE`: with `'frequent'` (the default, the rule of
+      eHabpy up to now) the most frequent of them, whether it is similar or
+      not; with `'similar'` the most similar, the one whose means in the layers
+      of the segmentation (PC1-PC3, or the variables with `SEGM_PCA = False`,
+      each scaled to 0-1 with its minimum and maximum, as `i.segment` does) are
+      at the smallest Euclidean distance from those of the small segment;
    2. it applies all the joins (following chains: if `a` joins `b` and `b`
       joins `c`, `a` ends in `c`) and repeats until nothing changes, so groups
       of nearby fragments end up in one segment;
@@ -188,34 +222,60 @@ flowchart TD
    No segment smaller than `minarea` is left, and a segment can be made of
    several close patches.
 8. **Vectors and IDs.** `r.to.vect -v` turns the segments into polygons, and
-   each segment gets as `segm_id` the text `<area ID><k><segment number with 5
-   digits>` (`1600001` is area 1, `k = 6`, segment 1), which is unique between
-   areas and thresholds and the same on every run. The segmentation is
+   each segment gets as `segm_id` the text `<area ID><k><segment number>`,
+   with `k` and the number padded with zeros to a fixed width: with the nine
+   thresholds of 0.1-0.9, 1 digit for `k` and 5 for the number (`1600001` is
+   area 1, `k = 6`, segment 1; at most 99,999 segments per threshold); with
+   any other `SEGM_THRESHOLDS`, 2 digits for `k` and 7 for the number
+   (`1030000001` is area 1, `k = 3`, segment 1; at most 9,999,999 segments).
+   It is unique between areas and thresholds and the same on every run. It is
+   a whole number, kept as text in the shapefiles, that cannot be larger than
+   9,223,372,036,854,775,807 (the largest 64-bit integer, which GRASS and
+   NumPy keep exactly): area IDs of up to 12 digits always fit with the default
+   thresholds and of up to 9 digits with others, and longer ones (e.g. the
+   10-digit IDs of HydroBASINS) while `segm_id` stays below that limit. The
+   largest `segm_id` of every area of `palist.csv` (its ID, the last `k` and
+   the largest segment number) is checked before the segmentation starts. IDs
+   of more than 15 digits must be read as text by other programs (see
+   [Interpreting the outputs](Interpreting-the-outputs)). The segmentation is
    exported as `shp/park_segm_<id>_<k>.shp`.
-9. **Masks.** For every segment, the region is set to its bounding box
-   (aligned with the grid of the first variable), the polygon is rasterised
-   (1 inside, 0 outside) and saved as
-   `tiffs/pa_<segm_id>.tif`. Its `segm_id` is written to
-   `csv/park_<id>_<k>.csv` and `k` to `csv/ecoregs<k>.csv` (the lists read by
-   the next step).
+9. **Segment raster.** The segments of the threshold are saved in a
+   single raster, `tiffs/segm_<id>_<k>.tif` (Int32, on the working region and
+   so on the grid of the variables): every pixel has the number of its segment
+   (the `cat` of the polygons) and 0 is outside the segments. With
+   `CLIP_TO_PA = True` the pixels without data in the first variable are 0
+   too. The `segm_id` of every segment is written to `csv/park_<id>_<k>.csv`,
+   `cat` and `segm_id` to `csv/segm_<id>_<k>_ids.csv`, and `k` once per
+   segment to `csv/ecoregs<k>.csv` (the files read by the next step). Up to
+   eHabpy 1.5 a mask of every segment was rasterised and saved on its own
+   (`tiffs/pa_<segm_id>.tif`), about 30 segments a minute: half a day for
+   20,000 segments, a few seconds now.
 
 ## A4. Statistics of the segments
 
 `get_mean_median_var.py` chooses the statistic (`STAT_AGG`) and calls
 `ehab_segm_core.py`, which, for every ID of `csv/segm_done.csv` and every
-threshold `k`, reads the segments of `csv/park_<id>_<k>.csv`. For each
-segment `s`:
+threshold `k`, reads the segments of `csv/park_<id>_<k>.csv` and the segment
+raster `tiffs/segm_<id>_<k>.tif`, and computes the statistics of all the
+segments at once with NumPy, one variable after the other. For each segment
+`s`, with `n_s` pixels:
 
-1. reads its mask `tiffs/pa_<segm_id>.tif` and, for every variable of
-   `ENV_VARS`, the window of `../inVars/<file>` under it (the offset, a whole
-   number of pixels because the mask is on the grid of the variables, is
-   computed from the origins of both rasters and `RESOLUTION`), keeping the
-   `n_s` pixels inside the segment;
+1. for every variable of `ENV_VARS`, it takes the values of `../inVars/<file>`
+   at the pixels of the segment (the window of the variable under the segment
+   raster: the offset, a whole number of pixels because the raster is on the
+   grid of the variables, is computed from the origins of both rasters and
+   `RESOLUTION`);
 2. turns the NoData values into gaps and fills them by linear interpolation
-   between the pixels before and after them (in row order). A variable without
-   any data in the segment is written as `None`;
+   between the pixels of the segment before and after them (in row order). A
+   variable without any data in the segment is written as `None`;
 3. computes, in double precision and without rounding, the statistic (mean or
-   median) `m_s`, the population variance `σ²_s` and `σ²_s · n_s`.
+   median) `m_s`, the population variance `σ²_s` (from the squared deviations
+   from the mean of the segment) and `σ²_s · n_s`.
+
+The results are those of the computation segment by segment of eHabpy up to
+1.5 (the last digits of a mean or a variance may differ, about 10⁻¹³ of its
+value, because the sums are made in another order; the medians are the
+same).
 
 The results are written to `csv/park_<id>_hri_results<k>.csv` (replacing the
 files of a previous run of the ID):
@@ -236,8 +296,13 @@ segmentation has segments that are internally homogeneous (low variance
 inside them) and different from their neighbours (low spatial autocorrelation
 between them). Low thresholds give homogeneous segments that resemble their
 neighbours; high thresholds give segments that differ from their neighbours
-but are heterogeneous inside. `moranvar.py` measures both for the nine
-segmentations of every ID and chooses one with `THRESHOLD_METHOD`.
+but are heterogeneous inside. `moranvar.py` measures both for the
+segmentations of every ID, one per threshold of `SEGM_THRESHOLDS` (by default
+the nine of 0.1 to 0.9), and chooses one with `THRESHOLD_METHOD`. The
+thresholds are known by their index `k`, their position in that list (A3, 5),
+and the value of every `k` is read from `csv/segm_thresholds.csv` for the
+messages, plots and tables (without that file, from a segmentation of eHabpy
+1.5 or before, the value is `k / 10`).
 
 ### Measures of every threshold
 
@@ -351,8 +416,9 @@ terms can span very different ranges, and then one of them decides
 
 **`'crossing'`: first crossing of the curves minus one threshold (the
 original method of eHabitat+), and `'crossing_first'`: the first crossing.**
-Where `MI_k - VAR_k` changes sign between two consecutive thresholds `a` and
-`b`, the crossing is interpolated linearly:
+Where `MI_k - VAR_k` changes sign between two consecutive thresholds, of
+indices `a` and `b`, the crossing is interpolated linearly on the indices `k`
+(not on the values of the thresholds):
 
 ```math
 x = a + \frac{VAR_a - MI_a}{(MI_b - MI_a) - (VAR_b - VAR_a)}\,(b - a)
@@ -365,7 +431,9 @@ k^* = \mathrm{round}(x_1) - 1 \quad (\texttt{'crossing'}), \qquad
 k^* = \mathrm{round}(x_1) \quad (\texttt{'crossing\_first'})
 ```
 
-(0.5 if the curves do not cross). Use it to reproduce results of earlier
+so "minus one threshold" is the threshold before it in `SEGM_THRESHOLDS`
+(with the default list, 0.1 less). If the curves do not cross, the threshold
+in the middle of the list is used (0.5 of 0.1-0.9). Use it to reproduce results of earlier
 versions. Two properties make it less reliable than the others: the crossing
 is where `MI_k + (1 - VAR_k) = 1`, not where that sum (the Global Score) is
 lowest; and, since `VAR` is 1 at the lowest threshold tested and 0 at the
@@ -373,21 +441,31 @@ highest, the curves almost always cross near the end, so the threshold
 chosen tends to follow the highest threshold tested (in Guajares it chose 0.7
 when testing 0.1 to 0.9, 0.6 with 0.1 to 0.8 and 0.5 with 0.1 to 0.7).
 
-**A number (e.g. `0.5`): a fixed threshold**, to impose one or to compare
-scenarios with the same threshold. It also saves time: the segmentation goes
-up the chain of thresholds only as far as the one chosen (each one starts from
-the segments of the previous one, so the segments are the same as when the nine
-are calculated) and only that one is converted to vector, exported,
+**A number (e.g. `0.5`): a fixed threshold**, which must be one of the
+thresholds of `SEGM_THRESHOLDS` (otherwise the steps stop with an error that
+lists them), to impose one or to compare scenarios with the same threshold.
+It also saves time: the segmentation goes up the chain of thresholds only as
+far as the one chosen (each one starts from the segments of the previous one,
+so the segments are the same as when all of them are calculated) and only that
+one is converted to vector, exported,
 summarised, measured with Moran's I and shown. With `0.1` this is one
 `i.segment`; with `0.9`, almost the whole chain, but still only one set of
-results. The plot and table that compare thresholds (`<id>_moran_var_mean.png`)
+results (with a list of thresholds of its own, the first threshold is one
+`i.segment`). The plot and table that compare thresholds (`<id>_moran_var_mean.png`)
 are not made, and `r2_<id>_hfts.png` shows only the curve of that threshold.
 Changing the fixed threshold repeats the segmentation.
 
 With all the methods the evaluated threshold closest to the result is used,
 and ties go to the lowest threshold. `csv/<id>_threshold.csv` keeps the
-scores of every threshold and the one chosen (copied to
-`<id>_optim_thresholds.csv` with the results).
+scores of every threshold (column `threshold`: its index `k`) and the one
+chosen (copied to `<id>_optim_thresholds.csv` with the results, next to
+`segm_thresholds.csv`, the value of every `k`; the desktop app shows the
+value next to `k`).
+
+The rescaling of `MI` and `VAR` and the methods `'f'`, `'gs'` and `'crossing'`
+depend on which thresholds are tested: with another `SEGM_THRESHOLDS` the same
+method can choose another threshold, as the test below shows for the shorter
+ranges.
 
 ### Test with the Guajares data
 
@@ -704,10 +782,12 @@ compact HFTs but, by construction, less separable ones.
 |---|---|---|
 | `csv/study_area.csv` | segmentation | Study area of the files in `csv`, `shp` and `tiffs`. |
 | `csv/segm_done.csv` | segmentation | IDs whose segmentation finished. |
+| `csv/segm_thresholds.csv` | segmentation | `k value`: the value of every threshold `k` of `SEGM_THRESHOLDS` (A3, 5). |
 | `csv/park_<id>_<k>.csv` | segmentation | `segm_id` of every segment of threshold `k`. |
 | `csv/ecoregs<k>.csv` | segmentation | `k` once per segment: list of thresholds read by the statistics step. |
 | `shp/park_segm_<id>_<k>.shp` | segmentation | Segments of threshold `k` (`cat`, `cat_pa`, `segm_id`). |
-| `tiffs/pa_<segm_id>.tif` | segmentation | Mask of every segment (1 inside, 0 outside). |
+| `tiffs/segm_<id>_<k>.tif` | segmentation | Segments of threshold `k`: the `cat` of the segment of every pixel, 0 outside them. |
+| `csv/segm_<id>_<k>_ids.csv` | segmentation | `cat` and `segm_id` of every segment of threshold `k`. |
 | `tiffs/rndseed_<id>.tif` | segmentation | Seed map of the first segmentation. |
 | `csv/park_<id>_hri_results<k>.csv` | statistics | Statistics of every segment (A4). |
 | `csv/ecoregs_done<k>.csv` | statistics | Log of the thresholds processed. |
@@ -731,7 +811,8 @@ emptied when the segmentation starts from scratch). `run_state.json` (in
 
 ## A10. Fixed parameters and limitations
 
-- The nine thresholds (0.1 to 0.9; with a fixed threshold, the chain stops at it), the three principal components (with
+- The thresholds are those of `SEGM_THRESHOLDS` (by default the nine of 0.1 to 0.9, at most 99; with a fixed
+  threshold, the chain stops at it); the three principal components (with
   `SEGM_PCA = True`) and the `i.segment` parameters (`region_growing`,
   `euclidean`, 20 iterations, 10000 MB of memory) are fixed in
   `segmentation_pca_par.py`; `upper` is set in
