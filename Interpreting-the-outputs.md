@@ -650,7 +650,7 @@ A practical order to read the results of one ID:
 7. With the similarity of that cut (`similarity.py`, below): which HFTs have much similar land in their ecoregion
    (high `HSR`) and which are rare (low `HSR`, few small patches), and the THDI of the study area.
 8. To compare the HFTs with those of other study areas made with the same variables, join their
-   [`hft_means_<id>_<k>.csv`](#tables-of-the-hfts-to-compare-study-areas-hft_means_id_kcsv-hft_stats_id_kcsv).
+   [`hft_means_<area>_<scenario>_<id>_<k>.csv`](#tables-of-the-hfts-to-compare-study-areas-hft_means_area_scenario_id_kcsv-hft_stats_area_scenario_id_kcsv).
 
 ## Similarity in the ecoregion (`hri_results.csv`)
 
