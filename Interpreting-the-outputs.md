@@ -643,7 +643,6 @@ semi-deciduous forests (298,000 km²), with 100 m pixels. The pixels are those o
 | `PixelSize_m`, `NrVars` | Pixel of the similarity and variables of the distance (degrees of freedom of χ²) |
 | `Covariance` | Covariance of the HFT: `mcd` (robust) or `classic` (`ECOSIM_COVARIANCE`, or too few pixels for the MCD) |
 | `NrSimPixStudy` | Pixels of the HFTs of the study area with a similarity to the HFT at least as high as the threshold |
-| `SelfSim_pct` | % of the pixels of the HFT similar to itself (`NrSimPixHFT / NrPixHFT`) |
 | `StudySim_pct` | % of the pixels of the HFTs of the study area similar to the HFT |
 | `SelfFit_pct` | % of the similar pixels of the study area that are the HFT itself: the fit of its map in the study area |
 | `Status` | `ok`; `few_pixels` (computed with fewer than 3 pixels per variable); `too_few_pixels` (not computed); `no_reference_similarity` (no HFT pixel above 0); `no_similar` (no similar pixel) |

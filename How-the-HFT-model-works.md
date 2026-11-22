@@ -954,9 +954,10 @@ It does what `pas/subpas_loop_segm_optim.py` and `ehab_optim.py` did in the glob
 
 9. **Fit in the study area.** Every HFT `h` with a threshold `T` (A13) is also compared with the pixels of every
    HFT `k` of its own study area (those of step 3): `fit_matrix.csv` has the % of the pixels of `k` with
-   `s ≥ T`. `SelfSim_pct` is that % for `k = h`, `StudySim_pct` the % of all the HFT pixels of the study area with
-   `s ≥ T`, and `SelfFit_pct` the % of those that are `h` (the precision of the map in the study area). A robust map
-   finds its own HFT and little else of the study area.
+   `s ≥ T`. `StudySim_pct` is the % of all the HFT pixels of the study area with `s ≥ T`, and `SelfFit_pct` the % of
+   those that are `h` (the precision of the map in the study area). A robust map finds its own HFT and little else of
+   the study area. The % for `k = h` is not part of the fit: it is set by `T`, the mean or median similarity of the
+   pixels of `h` above 0, so about half of those are at or above it.
 
 Differences with `ehab_optim.py`, besides the grids: the pixels outside the ecoregion are NoData (they were 0 in
 all the variables and got a similarity); missing values are left out (they were interpolated along the rows of the

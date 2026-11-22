@@ -155,16 +155,19 @@ which covariance each HFT used and the % of its pixels kept by the MCD, and `hri
 **Fit in the study area.** As a check of the robustness of the maps, every HFT is also compared with the pixels of
 all the HFTs of its own study area (those of its statistics, with their threshold `T`):
 
-- `SelfSim_pct`: % of the pixels of the HFT similar to itself (similarity ≥ `T`).
-- `StudySim_pct`: % of the pixels of the HFTs of the study area similar to the HFT.
+- `StudySim_pct`: % of the pixels of the HFTs of the study area similar to the HFT (similarity ≥ `T`).
 - `SelfFit_pct`: % of those similar pixels that are the HFT itself. A low value means that the map of the HFT also
   takes other HFTs of the study area as similar: the HFT is not well separated by the variables, and its similar
   areas in the ecoregion are less specific.
 
-`fit_matrix.csv` has the whole matrix (the % of the pixels of each HFT `hft` similar to each HFT `hft_ref`) and
-`sim_fit_<id>.png` draws it as a heat map, with the HFT similar to itself on the framed diagonal and `SelfFit_pct` at
-the right. With Guajares (cut p25, 500 m pixels), the MCD raised the self-fit of the HFTs from 53-80 % (classic) to
-71-100 %, with fewer similar pixels in the ecoregion (narrower covariances).
+The % of the HFT similar to itself (`NrSimPixHFT / NrPixHFT`) is not a measure of the fit: it is set by the
+threshold, since `T` is the mean (or median) similarity of the pixels of the HFT above 0, so about half of those are
+at or above it (fewer of the whole HFT when the MCD leaves pixels far from it with similarity 0). `fit_matrix.csv` has
+the whole matrix (the % of the pixels of each HFT `hft` similar to each HFT `hft_ref`) and `sim_fit_<id>.png` draws it
+as a heat map, with that diagonal in grey, the HFTs without pixels on the grid in white (NA) and `SelfFit_pct` at the
+right; the results table of the app shows `StudySim_pct` (Study similar) and `SelfFit_pct` (Self-fit). With Guajares
+(cut p25, 500 m pixels), the MCD raised the self-fit of the HFTs from 53-80 % (classic) to 71-100 %, with fewer
+similar pixels in the ecoregion (narrower covariances).
 
 ## Results
 
