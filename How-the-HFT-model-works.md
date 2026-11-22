@@ -184,14 +184,17 @@ flowchart TD
    than `minarea` (11.8 ha in the Guajares example) is never a segment of its
    own: lower `MIN_SEGM_SIZE` too. Each threshold adds to the time of the
    segmentation and of the later steps. The classification into HFTs
-   ([A6](#a6-classification-of-the-segments-into-hfts)) keeps dense matrices of
-   the distances between every pair of segments, and the R² curves classify
-   every threshold tested, so its memory is set by the threshold with the most
-   segments (the lowest one; with a fixed threshold, that one): about 70 bytes
-   × (number of segments)², e.g. 7 GB with 10,000 segments and 16 GB with
-   15,000 (estimated from a
-   measurement with 6,000 segments, on the safe side). The segmentation prints a warning when an area needs more
-   than 4 GB.
+   ([A6](#a6-classification-of-the-segments-into-hfts)) of a threshold with up
+   to 7,500 segments keeps dense matrices of the distances between every pair
+   of segments, and the R² curves classify every threshold tested: about
+   70 bytes × (number of segments)², 3.9 GB with 7,500 (estimated from a
+   measurement with 6,000 segments, on the safe side). A threshold with more
+   segments is classified with little memory
+   ([Many segments](#many-segments-ward_lowmempy)): the same results with
+   memory that grows with the number of segments (about 0.5 GB with 55,000),
+   in a time that grows with its square (about a minute per threshold with
+   55,000 segments, four with 166,000). The segmentation says so when an area
+   has more than 7,500 segments.
 6. **Clip (optional).** With `CLIP_TO_PA = True` a mask of the polygons of the
    ID is set while copying the segments, so only the pixels inside them are
    kept.
@@ -590,6 +593,50 @@ every cut and HFT weighted by area, measure how distinct the HFTs are, always
 on the distances between the `z` of the segments (also with `'ward'`, so that
 the methods can be compared): see
 [Silhouette of the HFTs](Interpreting-the-outputs#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng).
+
+### Many segments (`ward_lowmem.py`)
+
+`hclust`, the cophenetic correlation and the silhouette widths use the matrix
+of the distances between every pair of segments: about 70 bytes × (number of
+segments)² with the R² curves, some 200 GB with the 55,000 segments of a
+threshold of 0.04 in Sierra Nevada. When a threshold has more than 7,500
+segments (`LOWMEM_SEGMENTS` in `moranvar_plots.R` and `hft_state.py`),
+`moranvar_plots.R` gets all three from `ward_lowmem.py` (Python with numba,
+in parallel), which computes each distance when it needs it, so its memory
+grows with the number of segments, not with its square:
+
+- **The tree**: Ward's method with the nearest-neighbour chain (Murtagh,
+  1983; Müllner, 2011). From a group it follows the chain of nearest
+  neighbours until two groups are each other's nearest neighbour, and joins
+  them. Ward's criterion is reducible (the union of two groups is never
+  nearer to a third group than the nearer of the two), so joining reciprocal
+  nearest neighbours gives the same tree as joining the nearest pair at every
+  step. `Δ(A, B)` is computed from the means `z̄` and the pixels `N` of the
+  groups, as above, so the merges and heights are those of
+  `hclust(..., "ward.D2", members = n_s)`, written as an `hclust` object (with
+  `'ward'`, the same without weights on `f`; a segment without data in a
+  variable takes its mean there).
+- **The cophenetic correlation**: over every pair of segments, with the
+  cophenetic distance of a pair read from the dendrogram (the highest merge
+  between the two leaves in its order).
+- **The silhouette widths**: the distances from each segment to the others
+  summed by HFT, for all the cuts at once.
+
+With fewer segments nothing changes. With more the results are the same up to
+rounding: on segmentations of Sierra Nevada of 505 to 22,864 segments, the
+two ways gave the same merges, order of the leaves and HFTs of every cut
+(`p10` to `p90`, and 2 to 30 HFTs), heights within 3 × 10⁻¹⁵ (relative),
+cophenetic correlations within 2 × 10⁻¹⁰ and silhouette widths within
+10⁻¹⁵, and the whole step on the Guajares example gave the same files (but
+for these last digits). Two exceptions: with `'ward'`, a segment without data
+in a variable takes its mean instead of leaving that variable out of its
+distances (as `vegdist` does), which changes the tree; and segments with
+exactly the same means can be joined in another order, which changes the
+drawing of the dendrogram but not the HFTs. With 55,287 segments and 7 variables, the tree and its
+cophenetic correlation took 17 s, the silhouettes of the nine cuts 9 s and
+those of 2 to 30 HFTs 13 s (12 cores), with 0.5 GB of memory; with 165,911
+segments, 1.3, 1.2 and 1.5 minutes with 1.5 GB (the matrices would need about
+2 TB): the time grows with the square of the number of segments.
 
 ### Test with the Guajares data
 
@@ -1108,6 +1155,11 @@ of the similarity. HFTs without `HSR` (too few pixels, no similar pixels) are le
 - Kaufman, L., & Rousseeuw, P. J. (1990). *Finding Groups in Data: An
   Introduction to Cluster Analysis*. Wiley.
   https://doi.org/10.1002/9780470316801
+- Müllner, D. (2011). Modern hierarchical, agglomerative clustering
+  algorithms. arXiv:1109.2378. https://arxiv.org/abs/1109.2378
+- Murtagh, F. (1983). A survey of recent advances in hierarchical clustering
+  algorithms. *The Computer Journal*, 26(4), 354-359.
+  https://doi.org/10.1093/comjnl/26.4.354
 - Murtagh, F., & Legendre, P. (2014). Ward's hierarchical agglomerative
   clustering method: which algorithms implement Ward's criterion? *Journal of
   Classification*, 31, 274-295.

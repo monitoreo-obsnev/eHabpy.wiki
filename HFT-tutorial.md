@@ -598,10 +598,13 @@ Choosing the options:
   starts from the segments of the previous one, so the list itself changes
   the segments, and the threshold chosen by `THRESHOLD_METHOD` depends on the
   thresholds tested. Every threshold adds time, and the classification into
-  HFTs compares every pair of segments of every threshold tested: it needs
-  about 70 bytes × (number of segments)² of the threshold with the most
-  segments (the lowest; with a fixed threshold, that one), about 7 GB with
-  10,000 segments and 16 GB with 15,000 (the segmentation warns above 4 GB).
+  HFTs compares every pair of segments of every threshold tested: a threshold
+  with up to 7,500 segments needs about 70 bytes × (number of segments)²
+  (3.9 GB with 7,500), and one with more is classified with little memory and
+  the same results (`ward_lowmem.py`: about 0.5 GB with 55,000 segments), in a
+  time that grows with (number of segments)²: about a minute per threshold
+  with 55,000 segments and four with 166,000 (the segmentation says so when an
+  area has more than 7,500).
   Changing it repeats the segmentation. See
   [A3](How-the-HFT-model-works#a3-segmentation-segmentation_pca_parpy) and
   [A5](How-the-HFT-model-works#a5-optimal-segmentation-threshold).
