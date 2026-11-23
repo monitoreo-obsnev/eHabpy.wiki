@@ -32,7 +32,7 @@
 
 <details><summary><a href="Running">Running</a></summary>
 
-- [Habitat Functional Types (HFTs) (segm_optim folder)](Running#habitat-functional-types-hfts-segm_optim-folder)
+- [Habitat Functional Types (HFTs) (segm_optim folder)](Running#habitat-functional-types-hfts-_segm_optim_-folder)
 - [Similarity of the HFTs in the ecoregion, landscape metrics and THDI](Running#similarity-of-the-hfts-in-the-ecoregion-landscape-metrics-and-thdi)
 
 </details>
