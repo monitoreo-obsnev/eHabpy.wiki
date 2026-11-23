@@ -219,7 +219,8 @@ folder.
   (`pa/Guajares_zona_quemada_dNBR2022_10m.gpkg`, 5,396 ha) with an intersection over union of 0.91. The folder keeps the files of MonitorEO in `monitoreo/` (the perimeter in EPSG:4326, the table of the
   burn index and its README), and the GeoTIFF of the burn index if you ask for it.
 - **Protected areas (WDPA)**: the protected areas of the World Database on Protected Areas whose name has the words
-  written (or only its Ramsar sites), with their WDPA ID, designation, IUCN category, country and area; each one ticked
+  written (or only its Ramsar sites), or by their WDPA ID (the number of protectedplanet.net; several separated by
+  commas, e.g. `389011, 389012`), with their WDPA ID, designation, IUCN category, country and area; each one ticked
   is an area, or all of them joined into one. Their polygons are simplified by 10 m.
 - **Administrative units (GAUL)**: the units of FAO GAUL 2025 of level 1 (regions, states...) or 2 (provinces,
   districts... in Spain the provinces), by their name and optionally a country (ISO3 code), in the same way.
