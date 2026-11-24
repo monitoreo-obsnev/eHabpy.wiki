@@ -374,7 +374,8 @@ scenario and shows its results:
   contain the study area) and warns when the HFTs would get no pixels.
 - **Similarity options**: the **pixel size** of the similarity, detected from the ecoregion variables (the first
   choice, the default) or a multiple of it (×2, ×5, ×10, or *Other…*), with the size of the grid and the memory it
-  needs; the statistic of the threshold (mean or median), the neighbours of the patches (8 or 4), the minimum cover
+  needs; the **classes compared**, the HFTs or, when the HFT model made them, the
+  [subclasses](Similarity-and-landscape-metrics#subclasses) of their pixels (`hft_<n>_sub_<y>`); the statistic of the threshold (mean or median), the neighbours of the patches (8 or 4), the minimum cover
   of a pixel by its HFT and the optional marine ecoregions. They are the `ECOSIM_*` options of `config.py`: *Save
   options* writes them there, and *Compute the similarity* saves them before running.
 - **HFT pixels at this pixel size**: how many pixels of the similarity grid every HFT has with the chosen pixel size

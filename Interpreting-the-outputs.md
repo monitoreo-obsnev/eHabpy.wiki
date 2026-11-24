@@ -58,7 +58,8 @@ results/<STUDY_AREA>/<SCENARIO>/
 └── p10/ p25/ p50/ p75/ p90/             one folder per cut of the tree (SIMIL = 3; otherwise
     │                                    these files are directly in <SCENARIO>/;
     │                                    <cut>_optim in the file names of the suggested cut)
-    ├── park_segm_<id>_<k>_<cut>_class.shp    HFT polygons (with .dbf, .shx, .prj)
+    ├── park_segm_<id>_<k>_<cut>_class.shp    HFT polygons (with .dbf, .shx, .prj), split into the subclasses
+    │                                          with HFT_SUBCLASSES; _class_fields.csv: what each field is
     ├── map_<id>_<k>_<cut>_segms_hclust.png   HFT map
     ├── hclust_<id>_<k>_<cut>_segms_mean.png  classification tree
     ├── silhouette_<id>_<k>_<cut>_segms.png   silhouette of the segments by HFT
@@ -69,6 +70,7 @@ results/<STUDY_AREA>/<SCENARIO>/
     ├── hft_subclasses_<id>_<k>_<cut>.tif        subclasses of the pixels of the HFTs (HFT_SUBCLASSES)
     ├── hft_subclasses_<area>_<scenario>_<id>_<k>_<cut>.csv  their area and mean of each variable
     ├── map_<id>_<k>_<cut>_subclasses.png        their map
+    ├── subclass_colours_<id>_<k>_<cut>.csv      their colours (code colour), for their similarity
     └── similarity_<pixel size>m/                similarity.py: one folder per pixel size
         ├── sim_<id>_hft<h>.tif                  similarity map of every HFT in the ecoregion
         ├── similar_<id>_hft<h>.tif              its similar areas
@@ -388,7 +390,7 @@ tree, with the HFT that contains it in every cut (columns `p90` to `p10`), its
 number of `segments`, its area (`ha`) and its share of the area (`pct`); with
 `'ward_area_kmeans'`, one row per combination of HFTs of the cuts. Use it as
 a key to go from the detailed HFTs to the broader ones, e.g. to group in QGIS
-the HFTs (`hclst_m`) of `park_segm_<id>_<k>_p10_class.shp` into those of
+the HFTs (`hft`) of `park_segm_<id>_<k>_p10_class.shp` into those of
 `p25`. A cut with a single HFT is drawn as one grey circle.
 
 ## HFT map (`map_<id>_<k>_<cut>_segms_hclust.png`)
@@ -405,18 +407,37 @@ merged with `SMALL_SEGM_RADIUS`).
 ## HFT polygons (`park_segm_<id>_<k>_<cut>_class.shp`)
 
 The same map as a shapefile, in the CRS of the variables, with one feature per
-segment and these fields:
+segment and these fields (what each one is, also in
+`park_segm_<id>_<k>_<cut>_class_fields.csv`, next to it):
 
 | Field | Content |
 |---|---|
-| `hclst_m` | HFT of the segment in this cut. |
 | `segm_id` | Segment ID (text): area ID, threshold index and a 5-digit segment number (`1600001`: area 1, threshold 0.6, segment 1); with a `SEGM_THRESHOLDS` other than the nine of 0.1 to 0.9, a 2-digit threshold index and a 7-digit segment number (`1030000001`: area 1, third threshold, segment 1). |
-| `cat`, `label` | Segment number and (empty) label of the GRASS vector. |
-| `cat_pa`, `wdpaid` | Area ID. |
-| one field per variable | Relative profile of the HFT (the values of the radar plot, 0-1). The names are shortened to 10 characters by the shapefile format, in the order of `ENV_VARS` (e.g. `G_1_NDV`). When the variable names only differ at the end and the shortened names would not fit, they are `V1_`, `V2_`... followed by the start of the part of the name that differs (e.g. `V1_Clay`). |
+| `segm_cat` | Segment number in the segmentation (`cat` of `shp/park_segm_<id>_<k>.shp`). |
+| `area_id` | Area ID (`palist.csv`). |
+| `hft` | HFT of the segment in this cut. |
+| `subclass`, `sub_code` | Only with `HFT_SUBCLASSES = True` (below). |
+| `area_ha` | Area of the polygon (ha). |
 | `silhouette` | [Silhouette width](#silhouette-of-the-hfts-silhouette_id_k_cut_segmspng) of the segment in the HFTs of this cut (empty when every segment is its own HFT). |
+| one field per variable | Relative profile of the HFT (the values of the radar plot, 0-1): the part of the name of the variable that differs from the others, without the number in front, cut to the 10 characters of the shapefile format (e.g. `NDVI_S2_p9`, `CLre_lates`, `slope_deg`). If two of them would be equal (or one would be empty or begin with a number), they are shortened as up to eHabpy 1.6.6 (e.g. `G_1_NDV`, or `V1_`, `V2_`... and the start of the part of the name that differs). |
 
-To use it in QGIS: *Symbology → Categorized* on `hclst_m`. The area of each
+Up to eHabpy 1.6.6 the fields were `hclst_m` (now `hft`), `cat` (`segm_cat`),
+`cat_pa` and `wdpaid` (both `area_id`) and `label` (always empty); the app and
+`similarity.py` read both.
+
+**With the subclasses** (`HFT_SUBCLASSES = True`), every segment is split into
+the [subclasses of its pixels](#subclasses-of-the-pixels-of-the-hfts-hft_subclasses_id_k_cuttif-map_id_k_cut_subclassespng):
+one feature per segment and subclass, with all the fields of its segment and
+`subclass`, its label `hft_<n>_sub_<y>` (the subclass `y` of the HFT `n`:
+`hft_10_sub_4` is the `10.4` of the tables), and `sub_code`, its code
+`100 × HFT + subclass` (`1004`), the value of the GeoTIFF. The pixels of a
+segment in the same subclass are one feature even if they do not touch (a
+multipart polygon); the pixels of a segment without data in any variable are
+one more feature without subclass. The parts are the pixels of the GeoTIFF, so
+the edges follow the pixels. Dissolve by `segm_id` gives the segments again,
+and by `hft` the HFTs.
+
+To use it in QGIS: *Symbology → Categorized* on `hft` (or on `subclass`). The area of each
 HFT is in the legend of the boxplots and the rows of the heatmap (or with the
 field calculator, `$area / 10000` for hectares, and *Statistics by
 categories*). The shapefile can be used to stratify field sampling by HFT, to
@@ -532,6 +553,14 @@ and one per HFT in `p50`, `p75` and `p90`).
   the sum of squares that a division needed in this cut
   (`division_threshold`), its area and the mean of its pixels in each
   variable (after `area_pct`).
+- **`park_segm_<id>_<k>_<cut>_class.shp`**: its segments split into the
+  subclasses, with the fields `subclass` (`hft_22_sub_1`) and `sub_code`
+  (`2201`) ([HFT polygons](#hft-polygons-park_segm_id_k_cut_classshp)), so
+  that the subclasses can be used in a GIS as polygons and
+  [compared with the ecoregion](Similarity-and-landscape-metrics#subclasses)
+  instead of the HFTs.
+- **`subclass_colours_<id>_<k>_<cut>.csv`**: the colour of every subclass
+  (`code colour`), for the plots of their similarity.
 - **`r2_<id>_cuts.csv`** gets two columns: `subclasses`, how many there are in
   each cut, and `r2_subclasses`, the part of the variance of the pixels they
   explain (compare it with `r2`, that of the HFTs).

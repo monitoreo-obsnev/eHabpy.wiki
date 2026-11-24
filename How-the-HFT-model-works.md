@@ -980,7 +980,8 @@ It does what `pas/subpas_loop_segm_optim.py` and `ehab_optim.py` did in the glob
    grids of `get_vars_gee.py`; otherwise the blocks start at its corner). The value of a coarse pixel is the mean of
    its pixels with data, if they cover at least half of it (`MIN_VALID_FRACTION`); otherwise it has no data. This
    is the areal mean, as `r.resamp.stats` or `gdalwarp -r average` would compute it.
-3. **Pixels of each HFT.** The polygons of the cut (`hclst_m`) are drawn (`gdal.RasterizeLayer`, pixel centres) on a
+3. **Pixels of each HFT.** The polygons of the cut (`hft`, or `sub_code` for the subclasses with
+   `ECOSIM_CLASSES = 'subclass'`) are drawn (`gdal.RasterizeLayer`, pixel centres) on a
    grid `s` times finer than the similarity grid, aligned with it, where `s` = similarity pixel / pixel of the HFT
    map (10 with 100 m and 10 m; with nested grids these sub-pixels are exactly those of the HFT map). This gives the
    fraction of every similarity pixel covered by every HFT. A pixel belongs to the HFT that covers most of it, if it

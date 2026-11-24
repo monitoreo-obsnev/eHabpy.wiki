@@ -61,6 +61,7 @@ stopped keeps the previous results). With Guajares (6 variables, 8 HFTs, an ecor
 | `ECOSIM_AREA` | `''` | Area the HFTs are compared with: `''` = the folder `ecoregion` of the variables of the HFTs, or another folder of `inVars` with the same variables (e.g. `'gee_snevada/ecoregion'`), inside or outside the study area. See [Comparison areas](#comparison-areas). |
 | `ECOSIM_CUT` | `''` | Cut of the tree whose HFTs are compared: `''` = the suggested cut of each ID (`_optim`), or `'p10'` to `'p90'`. With `SIMIL` 1 or 2 there is only one. |
 | `ECOSIM_RESOLUTION` | `0` | Pixel size of the similarity, in metres: `0` = the pixel of the ecoregion variables, or a multiple of it (e.g. `200`, `500`, `1000`). See [Pixel size](#pixel-size-of-the-similarity). |
+| `ECOSIM_CLASSES` | `'hft'` | Classes compared with the area: `'hft'` = the HFTs (field `hft` of the shapefile of the cut), or `'subclass'` = the subclasses of the pixels of the HFTs (`sub_code`; needs `HFT_SUBCLASSES = True`). See [Subclasses](#subclasses). |
 | `ECOSIM_STAT` | `'mean'` | Statistic of the similarity of the HFT pixels that is the threshold of the similar areas: `'mean'` (column `AveHFTSim`) or `'median'` (`MedianHFTSim`), as `ehab_optim.py` and `ehab_optim_median.py`. |
 | `ECOSIM_COVARIANCE` | `'mcd'` | Mean and covariance of the pixels of each HFT: `'mcd'` = robust, the Minimum Covariance Determinant (mixed pixels at the edges of the HFT, roads or other outliers do not widen it), or `'classic'` = with all its pixels, as `ehab_optim.py`. See [Robust covariance and fit in the study area](#robust-covariance-and-fit-in-the-study-area). |
 | `ECOSIM_NEIGHBOURS` | `8` | Neighbours of the patches of similar pixels: `8` (also through a corner, as eHabitat+) or `4` (only through a side: more, smaller patches). |
@@ -172,7 +173,8 @@ similar pixels in the ecoregion (narrower covariances).
 ## Results
 
 Every run writes a folder `similarity_<pixel size>m` (`similarity_<pixel size>m_<area>` for a
-[comparison area](#comparison-areas)) inside the folder of the cut,
+[comparison area](#comparison-areas), and `_subclasses` at the end for the [subclasses](#subclasses)) inside the
+folder of the cut,
 `results/<STUDY_AREA>/<SCENARIO>/<cut>/similarity_100m` (or in the scenario folder with `SIMIL` 1 or 2), so runs
 with other pixel sizes or cuts are kept. When `run_hft.py` repeats the HFTs of the scenario, the whole scenario
 folder, with these runs, moves to `<SCENARIO>_previous`.
@@ -192,6 +194,24 @@ folder, with these runs, moves to `<SCENARIO>_previous`.
 
 The `.tif` files open in QGIS; they have internal overviews, so the 61.7 million pixels of the Guajares ecoregion
 at 100 m draw at once.
+
+## Subclasses
+
+With `HFT_SUBCLASSES = True` the shapefile of every cut has its segments split into the
+[subclasses of their pixels](Interpreting-the-outputs#hft-polygons-park_segm_id_k_cut_classshp), and
+`ECOSIM_CLASSES = 'subclass'` (`--classes subclass`, or **Classes compared** in the app) compares every subclass with
+the area instead of every HFT, in the same way: its pixels on the grid of the similarity (`ECOSIM_MIN_COVER`), its
+mean and covariance, its similarity map, its similar areas and their metrics. The results go to
+`similarity_<pixel size>m_subclasses` (`similarity_<pixel size>m_<area>_subclasses` for a comparison area), next to
+those of the HFTs. Their files and rows are those of an HFT whose number is the code of the subclass, `100 × HFT +
+subclass`: `sim_<id>_hft1004.tif` is the subclass `hft_10_sub_4`, whose label is in the column `subclass` of
+`hri_results.csv` and `fit_matrix.csv` (`subclass_ref` too); the plots show the labels, in the colours of the map of
+the subclasses. `NrHFT` and `SIH` of `thdi_res.csv` count the subclasses.
+
+A subclass is usually smaller and more scattered than its HFT: one whose pixels do not cover at least
+`ECOSIM_MIN_COVER` of enough pixels of the similarity is not compared (`too_few_pixels`), so the subclasses of small
+habitats need the pixel of the variables of the area (`ECOSIM_RESOLUTION = 0`) and, if they are scattered, a lower
+`ECOSIM_MIN_COVER`.
 
 ## Troubleshooting
 

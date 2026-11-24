@@ -69,6 +69,7 @@
 - [Comparison areas](Similarity-and-landscape-metrics#comparison-areas)
 - [Robust covariance and fit in the study area](Similarity-and-landscape-metrics#robust-covariance-and-fit-in-the-study-area)
 - [Results](Similarity-and-landscape-metrics#results)
+- [Subclasses](Similarity-and-landscape-metrics#subclasses)
 - [Troubleshooting](Similarity-and-landscape-metrics#troubleshooting)
 
 </details>
