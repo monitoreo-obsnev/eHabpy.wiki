@@ -185,6 +185,10 @@ the study area in `segm_optim/pa`, the options in `segm_optim/config.py` and the
   copies it. Unticking a variable moves it to the subfolder `_excluded`, which is not used; ticking it brings it back.
 - The app checks what the model needs: the same projected CRS and the same square pixel size in all the variables of
   each scale, the NoData value, and that both scales have the same variables. **Show** draws a variable on the map.
+- It also warns when the variables do not cover a study area to process: *The variables cover about 61 % of study
+  area 1 (Sierra Nevada): the rest will have no HFTs.* (the part inside all the variables and with data in the first
+  one, read at a reduced resolution), or an error when a study area has no data at all. `setup.py` prints the same
+  warnings before importing the variables.
 - The ecoregion scale shows whether it holds **RESOLVE ecoregions** or a **comparison area** (with its name), and the
   folder `ecoregion/study_area` when it has one (the study area at the pixel of the ecoregion grid, see below).
 - **True colour**: the folder `rgb` of a set, when the recipe downloaded one (see below), is shown under the plot scale;
