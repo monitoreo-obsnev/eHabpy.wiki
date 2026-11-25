@@ -128,11 +128,13 @@ Things to keep in mind when preparing them:
   out water, urban areas, crops, etc., set them to NoData in the first
   variable (better in all of them, as in the Guajares example, whose file
   names end in `sinAguaUrbanoCultivos`: without water, urban areas and crops).
-- **Order of the variables.** The first time `setup.py` runs, the variables
-  are taken in alphabetical order of their file names (afterwards it keeps the
-  order of `ENV_VARS` in `config.py`). A numeric prefix (`1_ndvi.tif`,
-  `2_slope.tif`, ...) sets which one is first and the order of the axes in the
-  plots.
+- **Order of the variables.** `setup.py` takes them in the order of the
+  `variables_order.txt` of the folder (written by the desktop app when the
+  variables are moved with ↑ ↓ in **Input variables**; one file name a line),
+  then in that of `ENV_VARS` in `config.py` (its last run), then in
+  alphabetical order of their file names (capitals first). A numeric prefix
+  (`1_ndvi.tif`, `2_slope.tif`, ...) also sets which one is first and the order
+  of the axes in the plots.
 - **Map names.** The GRASS map name of a variable is its file name with every
   character other than letters, digits and `_` changed to `_` (and `v_` added
   in front if it starts with a digit): `Pendiente_grados-DEM.tif` becomes

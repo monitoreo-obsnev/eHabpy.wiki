@@ -181,6 +181,13 @@ the study area in `segm_optim/pa`, the options in `segm_optim/config.py` and the
   scale** (the study area, with the fine pixel size at which the HFTs are mapped) and those of its subfolder
   `ecoregion`, the variables of the **ecoregion scale** (a coarser pixel size, for the similarity of the HFTs in their
   ecoregion), as the downloads from MonitorEO leave them. Both scales can have different pixel sizes and extents.
+- The variables of the study area are listed **in the order of the model**, numbered: the first one defines the pixels
+  analysed (its pixels with data, and the region of the model aligns with them) and they enter the PCA in that order.
+  **↑ ↓** move a variable and **⤒** makes it the first one. The files keep their names: the order is kept in
+  `variables_order.txt` of the set, which `setup.py` follows (then that of `ENV_VARS` in `config.py`, then by name).
+  For the set used by the model, **HFT mapping** runs `setup.py` again (it does not import the maps again) and the
+  steps from the segmentation. The names are shown without their common start, and a column with the same value in
+  all the variables (pixel size, size, NoData, CRS) is shown once above the table.
 - **Add GeoTIFFs…** links the file into the folder (a hard link: it takes no more space) or, if it is on another disk,
   copies it. Unticking a variable moves it to the subfolder `_excluded`, which is not used; ticking it brings it back.
 - The app checks what the model needs: the same projected CRS and the same square pixel size in all the variables of
