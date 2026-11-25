@@ -239,8 +239,11 @@ folder.
 It downloads variables of the catalog of MonitorEO (and of any collection or image of Earth Engine) with the package
 `monitoreo`, through `get_vars_gee.py` (see [Variables from Google Earth
 Engine](HFT-tutorial#variables-from-google-earth-engine-get_vars_geepy)): on the grid of the study area (with the buffer
-`PA_BUFFER`) and on that of the RESOLVE 2017 ecoregions it touches, or of a comparison area of your own, each one with
-its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
+of the study area of **HFT mapping**, `PA_BUFFER`, or the one written in **Buffer**) and on that of the RESOLVE 2017
+ecoregions it touches, or of a comparison area of your own, each one with its own pixel size, in `inVars/<folder>` and
+`inVars/<folder>/ecoregion`. The help of **Buffer** says how much the empty field is (e.g. *empty = 500 m, the buffer
+of the study area in HFT mapping*), and warns when the buffer written is smaller: the model would work on a border
+without data. The plan and the download warn about it too.
 
 - **Shared account of MonitorEO**: no Earth Engine account of your own, with the research EECUs of each month. Only
   direct downloads (it cannot export to Google Drive).
