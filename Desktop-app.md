@@ -244,7 +244,8 @@ its own pixel size, in `inVars/<folder>` and `inVars/<folder>/ecoregion`.
   exported through Google Drive.
 - The recipe (period, season, quality filters of MonitorEO, land cover mask, conditions, variables and metrics) starts
   as that of `segm_optim/gee_vars.yaml`; it can be saved and loaded as YAML. **Show the plan** shows the
-  grids, their sizes and the number of images without downloading anything.
+  grids, their sizes, the number of images of each variable in its period (with a warning when a variable has none or
+  very few) and the size of the whole download, by grid and in all, without downloading anything.
 - The recipe is checked with MonitorEO while it is edited or loaded (without Earth Engine): a variable or a condition
   that would make the download fail is marked in red with the reason (e.g. the snow cover frequency with a metric other
   than the mean), and the download or the plan does not start until it is fixed. The warnings of the pixel filters

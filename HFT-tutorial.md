@@ -342,7 +342,7 @@ the study area; it is downloaded again only when its variable or grid change (`r
 
 ```
 python3 get_vars_gee.py --list      # variables of the catalog of MonitorEO
-python3 get_vars_gee.py --dry-run   # grids, sizes, ecoregions and number of images
+python3 get_vars_gee.py --dry-run   # grids, sizes, ecoregions, number of images and total size
 python3 get_vars_gee.py --use       # download, and set INVARS_FOLDER in config.py
 python3 run_hft.py
 python3 get_vars_gee.py --folder gee_snevada --only ecoregion --area ~/gis/sierra.gpkg   # a comparison area
