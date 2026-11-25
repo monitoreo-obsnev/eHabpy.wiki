@@ -366,6 +366,24 @@ scripts shows as they run, with two progress bars: the step it is in (segmentati
 Moran's I and threshold, HFTs and plots, with its percentage) and the whole model; while `setup.py` imports the data
 there is no percentage. **Stop** stops them (the segmentation resumes where it stopped).
 
+**Parameters files**, to use the same method in another study area or share it with other users: **Save to a file…**
+writes a YAML file with the options of the HFT model and of the similarity (those of `config.py`), the recipe of
+MonitorEO of the set of variables of the model (`inVars/<set>/gee_vars.yaml`, or else the last recipe of the app) and
+the order of the variables. What belongs to the study area or the computer is left out: the study area, its IDs and
+pixel size, the variables imported, the set of variables, the scenario, the GRASS database and the folders or files of
+the comparison area and the ecoregions. **Load from a file…** shows first what it changes (each option, its value now
+and in the file) and, when loaded, writes those options in `config.py`, makes the recipe the one of **Download from
+MonitorEO**, to download the same variables in the new study area into a new folder, `inVars/gee_<study area>` (or
+`gee_<study area>_2`... if it exists), so that the variables of another study area are not replaced (it warns when the
+recipe fixes a CRS, which may not suit the new area), and applies the order of the variables to those of the set of
+the model with the same names (without their number prefix): if the set does not have them yet, load the file again
+after downloading them. The changes not saved in the forms are lost (the dialog warns). A file with a value that is
+not valid, or with a recipe that the app could not read, is refused without changing anything; loading waits until the
+model, the similarity or a download finish. Every run of the model also writes `parameters.yaml` in the folder of its
+results, so the parameters of any result can be loaded later. On the command line, from `segm_optim`: `python3
+parameters.py save <file>`, `python3 parameters.py show <file>` (what loading it would change) and `python3
+parameters.py load <file>`.
+
 ### 4. Results
 
 Choose the **project** (the file of the study areas), the scenario, the **study area** (when the run had several:
