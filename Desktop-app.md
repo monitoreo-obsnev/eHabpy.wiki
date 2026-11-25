@@ -224,8 +224,13 @@ folder.
   burn index and its README), and the GeoTIFF of the burn index if you ask for it.
 - **Protected areas (WDPA)**: the protected areas of the World Database on Protected Areas whose name has the words
   written (or only its Ramsar sites), or by their WDPA ID (the number of protectedplanet.net; several separated by
-  commas, e.g. `389011, 389012`), with their WDPA ID, designation, IUCN category, country and area; each one ticked
-  is an area, or all of them joined into one. Their polygons are simplified by 10 m.
+  commas, e.g. `389011, 389012`), with their WDPA ID, designation, IUCN category, country and area in km² (the one
+  reported to WDPA or, marked with *, that of its polygons when none was reported; — when WDPA has neither); each one
+  ticked is an area, or all of them joined into one. Their polygons are simplified by 10 m. **Show them on the map**
+  (or **Map** in a row, which also highlights it) draws the outlines of all those found on a map of the dialog, in one
+  request to Earth Engine (about 20 s with the shared account) and without making any file, to tell apart protected
+  areas with similar names before making the file. The file made gives its area in km² too (that of a burned area,
+  in ha).
 - **Administrative units (GAUL)**: the units of FAO GAUL 2025 of level 1 (regions, states...) or 2 (provinces,
   districts... in Spain the provinces), by their name and optionally a country (ISO3 code), in the same way.
 
