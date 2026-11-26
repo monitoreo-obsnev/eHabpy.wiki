@@ -41,7 +41,8 @@ merge rows of `hclust_*_segms_mean.csv`), e.g.
 
 ```
 results/<STUDY_AREA>/<SCENARIO>/
-├── processing_metadata.txt              options used for the run
+├── processing_metadata.txt              options used for the run (and the axes of the PCA of the segmentation)
+├── pca_axes_<id>.csv                    axes of the PCA of the segmentation: % of the variance, used or not
 ├── overall_optim_thresholds.csv         selected threshold of every ID
 ├── segm_thresholds.csv                  value of every threshold index k (SEGM_THRESHOLDS)
 ├── <id>_moran_var_mean.png              threshold selection plot (every .png has its .csv)

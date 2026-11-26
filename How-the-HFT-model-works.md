@@ -102,7 +102,7 @@ flowchart TD
     C --> D["valid pixels: first variable not NoData<br>minarea = floor(sqrt(number of valid pixels))"]
     D --> E["random seed map, r.mapcalc seed = 10"]
     E --> SP{"SEGM_PCA"}
-    SP -- "True" --> F["i.pca -n: standardised PCA of ENV_VARS0<br>group of PC1, PC2 and PC3"]
+    SP -- "True" --> F["i.pca -n: standardised PCA of ENV_VARS0<br>group of PC1-PC3, or of the axes of SEGM_PCA_VARIANCE"]
     SP -- "False" --> F2["copies of the ENV_VARS0 variables<br>on the working region, grouped"]
     F --> G{"next threshold of SEGM_THRESHOLDS<br>(by default 0.1, 0.2 ... 0.9), k = 1, 2 ..."}
     F2 --> G
@@ -141,7 +141,22 @@ flowchart TD
    `ENV_VARS0`, each one centred and scaled to unit variance, so that no
    variable dominates because of its units. The first three components
    (`pax_<id>.1`, `.2`, `.3`), which usually hold most of the variance of
-   correlated environmental variables, are grouped for the segmentation.
+   correlated environmental variables, are grouped for the segmentation; with
+   `SEGM_PCA_VARIANCE` (a % from 50 to 100), the fewest first components that
+   together explain at least that % of the variance (all of them with 100),
+   so that what the first three leave out, e.g. a variable added that loads
+   on the fourth component, is also segmented. Every area has its own PCA, so
+   the number of components can differ between areas. The log of the
+   segmentation says which components it used and how much of the variance
+   they explain (also with the three by default), and `csv/pca_axes_<id>.csv`
+   lists every component (eigenvalue, % and cumulative % of the variance,
+   used or not); `moranvar_plots.R` copies it to the results and writes the
+   same sentence in `processing_metadata.txt`. Before segmenting,
+   `python3 pca_preview.py [--variance 90]` (or **Check in the study area** in
+   HFT mapping) computes the same PCA from the GeoTIFFs, without GRASS (the
+   pixels with data in every variable of the rectangle of each area grown by
+   `PA_BUFFER`, as `i.pca`), and says how much of the variance the first three
+   axes explain and how many axes a % needs.
    With `SEGM_PCA = False` there is no PCA: each variable of `ENV_VARS0` is
    copied to the working region (`pax_<id>_1`, `_2`, ...) and all of them are
    grouped. The copies are needed because `i.segment` scales every layer of
@@ -155,8 +170,8 @@ flowchart TD
 5. **Region growing at every threshold.** `i.segment` (`method=region_growing`,
    `similarity=euclidean`, `iterations=20`, `memory=10000`) merges
    neighbouring segments that are each other's most similar neighbour while
-   the Euclidean distance between their values (PC1-PC3, or the variables
-   with `SEGM_PCA = False`), each layer scaled to 0-1 with its minimum and
+   the Euclidean distance between their values (the components of the PCA,
+   or the variables with `SEGM_PCA = False`), each layer scaled to 0-1 with its minimum and
    maximum, is below the threshold (0: only identical pixels merge, 1:
    everything merges). It runs for the thresholds of `SEGM_THRESHOLDS`, from
    the lowest to the highest: by default the nine thresholds 0.1, 0.2, ...,
@@ -212,7 +227,7 @@ flowchart TD
       them, by `SMALL_SEGM_MERGE`: with `'frequent'` (the default, the rule of
       eHabpy up to now) the most frequent of them, whether it is similar or
       not; with `'similar'` the most similar, the one whose means in the layers
-      of the segmentation (PC1-PC3, or the variables with `SEGM_PCA = False`,
+      of the segmentation (the components of the PCA, or the variables with `SEGM_PCA = False`,
       each scaled to 0-1 with its minimum and maximum, as `i.segment` does) are
       at the smallest Euclidean distance from those of the small segment;
    2. it applies all the joins (following chains: if `a` joins `b` and `b`

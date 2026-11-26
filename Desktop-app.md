@@ -366,6 +366,13 @@ scripts shows as they run, with two progress bars: the step it is in (segmentati
 Moran's I and threshold, HFTs and plots, with its percentage) and the whole model; while `setup.py` imports the data
 there is no percentage. **Stop** stops them (the segmentation resumes where it stopped).
 
+**Axes of the PCA** (with **Segment axes of a PCA**): unticked, the segmentation uses the first three axes of the PCA,
+as always; ticked, the first axes that together explain at least the % of the slider (50 to 100 %). **Check in the
+study area** computes the PCA of the variables of the set of the model in each study area chosen (the same as the
+segmentation, without segmenting) and says how much of the variance the first three axes explain and how many axes the
+% of the slider needs; moving the slider updates it. The log of the segmentation, `processing_metadata.txt` and
+`pca_axes_<id>.csv` in the results say which axes were used.
+
 **Parameters files**, to use the same method in another study area or share it with other users: **Save to a file…**
 writes a YAML file with the options of the HFT model and of the similarity (those of `config.py`), the recipe of
 MonitorEO of the set of variables of the model (`inVars/<set>/gee_vars.yaml`, or else the last recipe of the app) and
