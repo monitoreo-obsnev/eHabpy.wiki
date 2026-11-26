@@ -102,7 +102,7 @@ flowchart TD
     C --> D["valid pixels: first variable not NoData<br>minarea = floor(sqrt(number of valid pixels))"]
     D --> E["random seed map, r.mapcalc seed = 10"]
     E --> SP{"SEGM_PCA"}
-    SP -- "True" --> F["i.pca -n: standardised PCA of ENV_VARS0<br>group of PC1-PC3, or of the axes of SEGM_PCA_VARIANCE"]
+    SP -- "True" --> F["i.pca -n: standardised PCA of ENV_VARS0<br>group of PC1-PC3, or of the axes of SEGM_PCA_AXES or SEGM_PCA_VARIANCE"]
     SP -- "False" --> F2["copies of the ENV_VARS0 variables<br>on the working region, grouped"]
     F --> G{"next threshold of SEGM_THRESHOLDS<br>(by default 0.1, 0.2 ... 0.9), k = 1, 2 ..."}
     F2 --> G
@@ -142,7 +142,9 @@ flowchart TD
    variable dominates because of its units. The first three components
    (`pax_<id>.1`, `.2`, `.3`), which usually hold most of the variance of
    correlated environmental variables, are grouped for the segmentation; with
-   `SEGM_PCA_VARIANCE` (a % from 50 to 100), the fewest first components that
+   `SEGM_PCA_AXES` (a number of axes), the first N in every area (all of them
+   if an area has fewer); with `SEGM_PCA_VARIANCE` (a % from 50 to 100, used
+   when `SEGM_PCA_AXES` is 0), the fewest first components that
    together explain at least that % of the variance (all of them with 100),
    so that what the first three leave out, e.g. a variable added that loads
    on the fourth component, is also segmented. Every area has its own PCA, so
@@ -152,11 +154,16 @@ flowchart TD
    lists every component (eigenvalue, % and cumulative % of the variance,
    used or not); `moranvar_plots.R` copies it to the results and writes the
    same sentence in `processing_metadata.txt`. Before segmenting,
-   `python3 pca_preview.py [--variance 90]` (or **Check in the study area** in
-   HFT mapping) computes the same PCA from the GeoTIFFs, without GRASS (the
-   pixels with data in every variable of the rectangle of each area grown by
-   `PA_BUFFER`, as `i.pca`), and says how much of the variance the first three
-   axes explain and how many axes a % needs.
+   `python3 pca_preview.py [--variance 90 | --axes 4]` (or **See the PCA in the
+   study area** in HFT mapping) computes the same PCA from the GeoTIFFs, without
+   GRASS (the pixels with data in every variable of the rectangle of each area
+   grown by `PA_BUFFER`, as `i.pca`), and says how much of the variance the
+   first three axes explain, how many axes a % needs, the loadings of each
+   variable on each axis (its correlation with the component: the eigenvector
+   times the square root of the eigenvalue, the sign of each component that of
+   its largest loading) and how much of the variance of each variable the axes
+   used take (the sum of its squared loadings on them): a variable that they
+   take less than half of is hardly seen by the segmentation.
    With `SEGM_PCA = False` there is no PCA: each variable of `ENV_VARS0` is
    copied to the working region (`pax_<id>_1`, `_2`, ...) and all of them are
    grouped. The copies are needed because `i.segment` scales every layer of

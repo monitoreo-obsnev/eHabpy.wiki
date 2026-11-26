@@ -366,12 +366,22 @@ scripts shows as they run, with two progress bars: the step it is in (segmentati
 Moran's I and threshold, HFTs and plots, with its percentage) and the whole model; while `setup.py` imports the data
 there is no percentage. **Stop** stops them (the segmentation resumes where it stopped).
 
-**Axes of the PCA** (with **Segment axes of a PCA**): unticked, the segmentation uses the first three axes of the PCA,
-as always; ticked, the first axes that together explain at least the % of the slider (50 to 100 %). **Check in the
-study area** computes the PCA of the variables of the set of the model in each study area chosen (the same as the
-segmentation, without segmenting) and says how much of the variance the first three axes explain and how many axes the
-% of the slider needs; moving the slider updates it. The log of the segmentation, `processing_metadata.txt` and
-`pca_axes_<id>.csv` in the results say which axes were used.
+**Axes of the PCA** (with **Segment axes of a PCA**): **The first 3 axes** of the PCA, as always; **A number of
+axes**, the first N in every study area (all of them if an area has fewer; `SEGM_PCA_AXES`); or **The axes that explain
+a % of the variance**, the first ones that together explain at least the % of the slider (50 to 100 %;
+`SEGM_PCA_VARIANCE`). **See the PCA in the study area** computes the PCA of the variables of the set of the model in
+each study area chosen (the same as the segmentation, without segmenting), says under the field how much of the variance
+the axes chosen explain in each area and which variables they hardly take, and opens the viewer of the PCA (**Loadings
+of the variables on each axis…** opens it again): a table with a row for each variable and a column for each axis, whose
+cells are the loadings, the correlation of the variable with the axis (from −1 to 1, orange positive and blue negative;
+the sign of an axis is arbitrary, what matters is which variables load strongly and whether they go the same way), with
+the % of the variance of each axis and the cumulative % below. The last column is the % of the variance of each variable
+that the first axes take (the sum of its squared loadings, 100 % with all of them): a variable that they take less than
+50 % of is marked, as the segmentation hardly sees it, and the column on which it loads says how many axes it needs.
+Clicking an axis, or moving the slider, changes the number of axes; **Use the first N axes** sets it in the form. With
+several study areas, each one has its own PCA (chosen at the top of the viewer). Each axis used weighs the same as the
+first one in the segmentation, however little of the variance it explains. The log of the segmentation,
+`processing_metadata.txt` and `pca_axes_<id>.csv` in the results say which axes were used.
 
 **Parameters files**, to use the same method in another study area or share it with other users: **Save to a file…**
 writes a YAML file with the options of the HFT model and of the similarity (those of `config.py`), the recipe of

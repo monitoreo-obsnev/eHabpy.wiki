@@ -515,8 +515,9 @@ are in Spanish; this table explains each option in English. The options marked
 | `ENV_VARS` | setup | all variables | For each variable (GRASS map name): its file in `../inVars` (`<INVARS_FOLDER>/<file>` for a subfolder) and its NoData value. Used for the statistics, the classification and the plots. |
 | `CLIP_TO_PA` | you | `False` | `False`: segments and HFTs cover the whole bounding box plus `PA_BUFFER`. `True`: only the pixels inside the polygons of each ID. |
 | `PA_BUFFER` | you | `500` | Distance (map units, rounded up to whole pixels) by which the bounding box of each ID is grown. `0`: the bounding box only. |
-| `SEGM_PCA` | you | `True` | Input of the segmentation. `True`: axes of a standardised PCA of the variables of `ENV_VARS0`, the first three or those of `SEGM_PCA_VARIANCE`. `False`: the variables of `ENV_VARS0` themselves, without PCA (default `True` when the option is missing). |
-| `SEGM_PCA_VARIANCE` | you | `0` | Axes of the PCA segmented (with `SEGM_PCA = True`). `0`: the first three. A % from `50` to `100`: the fewest first axes that together explain at least that % of the variance (`100`: all). The log of the segmentation, `processing_metadata.txt` and `pca_axes_<id>.csv` in the results say which axes were used and how much of the variance they explain (also with the three by default). Changing it runs the segmentation again (default `0` when the option is missing). Before segmenting, `python3 pca_preview.py --variance 90` says how many axes each study area needs. |
+| `SEGM_PCA` | you | `True` | Input of the segmentation. `True`: axes of a standardised PCA of the variables of `ENV_VARS0`, the first three or those of `SEGM_PCA_AXES` or `SEGM_PCA_VARIANCE`. `False`: the variables of `ENV_VARS0` themselves, without PCA (default `True` when the option is missing). |
+| `SEGM_PCA_VARIANCE` | you | `0` | Axes of the PCA segmented (with `SEGM_PCA = True`). `0`: the first three. A % from `50` to `100`: the fewest first axes that together explain at least that % of the variance (`100`: all). The log of the segmentation, `processing_metadata.txt` and `pca_axes_<id>.csv` in the results say which axes were used and how much of the variance they explain (also with the three by default). Changing it runs the segmentation again (default `0` when the option is missing). Before segmenting, `python3 pca_preview.py --variance 90` says how many axes each study area needs. A number of axes (`SEGM_PCA_AXES`) overrides it. |
+| `SEGM_PCA_AXES` | you | `0` | A number of axes of the PCA segmented (with `SEGM_PCA = True`): the first N in every area (all of them if an area has fewer), whatever `SEGM_PCA_VARIANCE` is. `0`: those of `SEGM_PCA_VARIANCE`. Changing it runs the segmentation again (default `0` when the option is missing). To choose it, `python3 pca_preview.py --axes 4` (or **See the PCA in the study area** in the app) gives how much each variable loads on each axis and how much of each variable the first N axes take. |
 | `CLIP_PERCENTILE` | you | `0` | Clipping of the extreme values before the segmentation and the classification: every layer of `i.segment` (the components of the PCA, or the variables with `SEGM_PCA = False`) and every variable of the classification is clipped to its percentiles `CLIP_PERCENTILE` and `100 - CLIP_PERCENTILE` (e.g. `0.5`: 0.5 to 99.5 %). `0`: no clipping. The plots and the statistics of the HFTs always use the original values. |
 | `SEGM_THRESHOLDS` | you | `[0.1, 0.2, ..., 0.9]` | Thresholds of the segmentation, greater than 0 and smaller than 1, at most 99, written from the lowest to the highest without repeating any (otherwise the scripts stop with an error; the app sorts them). Each one is known by its position `k` in the list, which names its files. Lower thresholds give smaller segments, e.g. `[0.02, 0.04, 0.06, 0.08, 0.1]` for very small habitats, with a smaller `MIN_SEGM_SIZE` (default the nine of 0.1 to 0.9 when the option is missing). See below. |
 | `MIN_SEGM_SIZE` | you | `0` | Minimum size of a segment, in pixels: `0` = automatic (the square root of the analysed pixels of each area), a number = the same in every area (e.g. `100` = 1 ha with 10 m pixels). |
@@ -762,7 +763,7 @@ warning.
 
 | Step | Runs again when this changed (or a step before it ran again) |
 |---|---|
-| 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SEGM_PCA_VARIANCE` (when not `0`), `SEGM_THRESHOLDS`, `SMALL_SEGM_RADIUS`, `SMALL_SEGM_MERGE`, `MIN_SEGM_SIZE`, `CLIP_PERCENTILE`, a fixed `THRESHOLD_METHOD`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py`, `pca_axes.py` |
+| 7. Segmentation | `GRASSDB`, `GRASSLOC`, `STUDY_AREA`, `COL_ID`, `RESOLUTION`, `ENV_VARS0`, `CLIP_TO_PA`, `PA_BUFFER`, `SEGM_PCA`, `SEGM_PCA_AXES` (when not `0`), else `SEGM_PCA_VARIANCE` (when not `0`), `SEGM_THRESHOLDS`, `SMALL_SEGM_RADIUS`, `SMALL_SEGM_MERGE`, `MIN_SEGM_SIZE`, `CLIP_PERCENTILE`, a fixed `THRESHOLD_METHOD`, `palist.csv`, the data imported by `setup.py`, `segmentation_pca_par.py`, `pca_axes.py` |
 | 8. Statistics of the segments | `STAT_AGG`, `RESOLUTION`, `ENV_VARS`, the files of `../inVars`, `get_mean_median_var.py`, `ehab_segm_core.py` |
 | 9. Moran's I, variance and threshold | `THRESHOLD_METHOD`, `THRESHOLD_ALPHA`, `MORAN_NEIGHBOURS`, `moranvar.py` |
 | 9. HFTs and plots | `SIMIL`, `SIMIL_CUTS`, `CLASS_METHOD`, `CLIP_PERCENTILE`, `HFT_SUBCLASSES` (when `True`), `SCENARIO`, `moranvar_plots.R` (e.g. its option `upper`), `CreateRadialPlot.R`, `subclasses.R` |
@@ -803,9 +804,9 @@ for the details) it:
 1. extracts its polygons and sets the working region to their bounding box
    grown by `PA_BUFFER`, on the grid of the first variable;
 2. computes a standardised PCA of the variables of `ENV_VARS0` and keeps the
-   first three components, or those that explain `SEGM_PCA_VARIANCE` % of the
-   variance (with `SEGM_PCA = False` it skips the PCA and uses the variables
-   themselves);
+   first three components, the first `SEGM_PCA_AXES`, or those that explain
+   `SEGM_PCA_VARIANCE` % of the variance (with `SEGM_PCA = False` it skips the
+   PCA and uses the variables themselves);
 3. segments the components (or the variables) with region growing (`i.segment`) at the
    thresholds of `SEGM_THRESHOLDS` (by default 0.1, 0.2, ..., 0.9), each one
    starting from the segments of the previous one: low thresholds give many
