@@ -26,7 +26,7 @@ the Desktop that opens the app. There are installers for macOS, Windows and Ubun
 - Or, without downloading anything first, paste this in the Terminal (it downloads the code to `~/eHabitat/eHabpy`):
 
   ```
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/macos/install.command)"
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/monitoreo-obsnev/eHabpy/master/app/installer/macos/install.command)"
   ```
 
 It installs in `~/eHabitat` (`micromamba` and the environment `env`) and creates the app **eHabitat+** on the Desktop
@@ -44,7 +44,7 @@ Ubuntu with its installer:
 2. In the Ubuntu terminal (it needs neither `sudo` nor `apt`):
 
    ```
-   bash -c "$(wget -qO- https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/linux/install.sh)"
+   bash -c "$(wget -qO- https://raw.githubusercontent.com/monitoreo-obsnev/eHabpy/master/app/installer/linux/install.sh)"
    ```
 
 3. On Windows 11 (WSLg) the window of the app opens on the Windows desktop, and Windows usually adds **eHabitat+** to
@@ -65,7 +65,7 @@ Ubuntu with its installer:
 - Or, in the Command Prompt:
 
   ```
-  curl -fsSLo "%TEMP%\install-ehabitat.bat" https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/windows/install.bat && "%TEMP%\install-ehabitat.bat"
+  curl -fsSLo "%TEMP%\install-ehabitat.bat" https://raw.githubusercontent.com/monitoreo-obsnev/eHabpy/master/app/installer/windows/install.bat && "%TEMP%\install-ehabitat.bat"
   ```
 
 It installs in `%USERPROFILE%\eHabitat` (about 0.7 GB to download and 3.3 GB on disk), without
@@ -118,7 +118,7 @@ Linux). It needs neither `sudo` nor `apt`: the window of the app uses Qt WebEngi
 - Or, without downloading anything first (it downloads the code to `~/eHabitat/eHabpy`):
 
   ```
-  bash -c "$(wget -qO- https://raw.githubusercontent.com/javimarlop/eHabpy/master/app/installer/linux/install.sh)"
+  bash -c "$(wget -qO- https://raw.githubusercontent.com/monitoreo-obsnev/eHabpy/master/app/installer/linux/install.sh)"
   ```
 
 It installs in `~/eHabitat` (about 1 GB to download and 4 GB on disk) and adds **eHabitat+** to the applications menu

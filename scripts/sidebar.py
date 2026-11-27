@@ -25,7 +25,7 @@ SIDEBAR = [
 ]
 
 HEAD = "**[eHabitat+](Home)**"
-FOOT = "[Repository](https://github.com/javimarlop/eHabpy) · [DOI](https://doi.org/10.5281/zenodo.595844)"
+FOOT = "[Repository](https://github.com/monitoreo-obsnev/eHabpy) · [DOI](https://doi.org/10.5281/zenodo.595844)"
 
 
 def plain(text, code=False):

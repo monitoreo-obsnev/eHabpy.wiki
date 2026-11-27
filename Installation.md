@@ -53,7 +53,7 @@ Linux environment (including GRASS GIS) works unchanged.
 
    ```
    sudo apt update && sudo apt install -y git
-   git clone https://github.com/javimarlop/eHabpy.git ~/eHabpy
+   git clone https://github.com/monitoreo-obsnev/eHabpy.git ~/eHabpy
    # or: cp -r /mnt/c/Users/<your_windows_user>/Documents/eHabpy ~/eHabpy
    cd ~/eHabpy
    conda env create -f environment.yml
