@@ -14,7 +14,8 @@
   - [3. HFT mapping](Desktop-app#3-hft-mapping)
   - [4. Results](Desktop-app#4-results)
   - [5. Similarity & landscape](Desktop-app#5-similarity--landscape)
-  - [6. HFT comparator](Desktop-app#6-hft-comparator)
+  - [6. Landscape metrics](Desktop-app#6-landscape-metrics)
+  - [7. HFT comparator](Desktop-app#7-hft-comparator)
 - [Other ways to open it](Desktop-app#other-ways-to-open-it)
 - [Troubleshooting](Desktop-app#troubleshooting)
 - [How it is made](Desktop-app#how-it-is-made)
@@ -71,6 +72,18 @@
 - [Results](Similarity-and-landscape-metrics#results)
 - [Subclasses](Similarity-and-landscape-metrics#subclasses)
 - [Troubleshooting](Similarity-and-landscape-metrics#troubleshooting)
+
+</details>
+
+<details><summary><a href="Landscape-metrics">Landscape metrics</a></summary>
+
+- [What it needs](Landscape-metrics#what-it-needs)
+- [Running it](Landscape-metrics#running-it)
+- [Options](Landscape-metrics#options)
+- [Comparing dates](Landscape-metrics#comparing-dates)
+- [Results](Landscape-metrics#results)
+- [The metrics](Landscape-metrics#the-metrics)
+- [References](Landscape-metrics#references)
 
 </details>
 

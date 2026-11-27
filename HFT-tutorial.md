@@ -905,7 +905,7 @@ Rscript hft_compare.R               # or --dir=<folder> --out=<folder of the res
 ```
 
 It writes the common table `hfts_all.csv` and the NMDS, tree, profiles, PCA and similarity plots to `comparison/results`.
-The desktop app does the same in the tab *HFT comparator* ([Desktop app](Desktop-app#6-hft-comparator)).
+The desktop app does the same in the tab *HFT comparator* ([Desktop app](Desktop-app#7-hft-comparator)).
 
 ## Processing another study area
 

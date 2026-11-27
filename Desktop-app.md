@@ -438,9 +438,11 @@ scenario and shows its results:
   pixel size to see it change before running.
 - **Run**: *Compute the similarity* runs `similarity.py` with its log, as the HFT mapping (it asks before replacing a
   run with the same cut and pixel size). It cannot run at the same time as the HFT model.
-- **Results**: the runs of the scenario (cut and pixel size), with the indices of the study area (`thdi_res.csv`:
-  TerrEco, SIH, THD, THR, THDI), the landscape metrics of every HFT (`hri_results.csv`; click a row to see that HFT on
-  the map), an interactive map of the similarity (0 to 1, with the threshold of the HFT) or of the similar areas
+- **Results**: the runs of the scenario (cut and pixel size), with how to read them, the indices of the study area
+  (`thdi_res.csv`: TerrEco, SIH, THD, THR, THDI, each with what it means), the similarity and patches of every HFT
+  (`hri_results.csv`; click a row to read its results in words and see that HFT on the map), the fragmentation of its
+  similar areas (the landscape metrics of FRAGSTATS: PLAND, PD, LPI, AREA_MN, ED, ENN_MN, AI, COHESION, MESH...), a ⓘ
+  on every column that explains it, a guide to all the metrics at the end, an interactive map of the similarity (0 to 1, with the threshold of the HFT) or of the similar areas
   (patches as large as the HFT in red) of the chosen HFT, with the ecoregion and the study area, and the plots of
   `similarity_plots.R`. Zoomed in, the map shows the pixels at their full resolution. The runs with a comparison area
   are listed with its name, and the map draws its polygons. Basemaps: OpenStreetMap, satellite (Esri), the cloudless
@@ -449,7 +451,30 @@ scenario and shows its results:
 
 ![The tab Similarity & landscape: similarity of an HFT of Guajares in its ecoregion, with 100 m pixels](images/app_similarity.jpg)
 
-### 6. HFT comparator
+### 6. Landscape metrics
+
+The 133 landscape metrics of FRAGSTATS, as the R package landscapemetrics computes them, of maps of patches of your
+own, without the similarity ([Landscape metrics](Landscape-metrics)): rasters of classes or polygons, e.g. the same
+habitat at several dates to follow its fragmentation.
+
+- **Maps of patches**: *Add maps…* adds rasters or polygon files, one per date (the year in the name becomes its
+  label, and they are sorted by it). For each map, the classes of the raster, or the column of the classes of the
+  polygons and its values, with their areas or number of polygons: click those that are habitat (the other maps of the
+  series take the same). It warns when the maps are not comparable.
+- **Options**: the name of the run (its folder in `segm_optim/landscape`), what to measure (a habitat, or every class
+  and the landscape), the neighbours of the patches (8 or 4), the edge depth of the core areas, the pixel size of the
+  polygons, an optional boundary of the landscape and the metrics (the fragmentation set, all of them, or chosen ones).
+- **Run**: *Compute the landscape metrics* runs `landscape_metrics.py` with its log.
+- **Results**: the runs, with the habitat of every map, the **change of every metric between the first and the last
+  map** (with its reading: more or less fragmented, loss or gain), a **chart of every metric over the maps** (one line
+  per class with *All*), the landscape-level metrics, the tables of classes, landscape and patches, the plots and the
+  notes of the run. *Load its maps and options* puts them back in the form to run it again with changes.
+- **Patches**: a map of the patches of every map, coloured by their area, class, distance to the nearest patch, core
+  area index or shape, with the boundary; the tooltip of a patch gives its metrics.
+- **Guide to the metrics**: every metric of landscapemetrics by level and type, with what it measures and how to read
+  it; click one for its page in the manual of landscapemetrics.
+
+### 7. HFT comparator
 
 Shows how similar the HFTs of **several runs** are (other study areas, other scenarios, other thresholds, cuts or
 options of the model), made with the same variables. It uses every table of HFTs (`hft_means_<study area>_<scenario>_<ID>_<k>[_<cut>].csv`)

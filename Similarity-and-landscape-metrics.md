@@ -183,7 +183,7 @@ folder, with these runs, moves to `<SCENARIO>_previous`.
 |---|---|
 | `sim_<id>_hft<h>.tif` | Similarity of every pixel of the ecoregion with the HFT `h` of the ID `id`: χ² probability, 0 to 1 (0 where it is 0.001 or less); NoData (-9999) outside the ecoregion data. Float32, with the CRS and grid of the similarity. |
 | `similar_<id>_hft<h>.tif` | The similar areas: 0 = not similar, 1 = similar, in a patch smaller than the HFT, 2 = similar, in a patch at least as large as the HFT (those of the HSR), 3 = the HFT, 255 = NoData. |
-| `hri_results.csv` | One row per HFT: its threshold, the similar area, the landscape metrics and the values of the variables in the HFT ([Interpreting the outputs](Interpreting-the-outputs#similarity-in-the-ecoregion-hri_resultscsv)). |
+| `hri_results.csv` | One row per HFT: its threshold, the similar area, the landscape metrics (those of eHabitat+ and those of FRAGSTATS of the similar areas, [Landscape metrics](Landscape-metrics)) and the values of the variables in the HFT ([Interpreting the outputs](Interpreting-the-outputs#similarity-in-the-ecoregion-hri_resultscsv)). |
 | `thdi_res.csv` | Indices of each study area: `TerrEco`, `MarEco`, `TotEco`, `NrHFT`, `SIH`, `THD`, `THR`, `THDI` (`thdi.R`). |
 | `sim_maps_<id>.png` | Similarity map of every HFT in the ecoregion. |
 | `sim_metrics_<id>.png` | Landscape metrics of every HFT and the indices of the study area. |

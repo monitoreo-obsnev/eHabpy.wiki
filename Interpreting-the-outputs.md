@@ -713,6 +713,7 @@ semi-deciduous forests (298,000 km²), with 100 m pixels. The pixels are those o
 | `NrSimPixStudy` | Pixels of the HFTs of the study area with a similarity to the HFT at least as high as the threshold |
 | `StudySim_pct` | % of the pixels of the HFTs of the study area similar to the HFT |
 | `SelfFit_pct` | % of the similar pixels of the study area that are the HFT itself: the fit of its map in the study area |
+| `PLAND`, `PD`, `LPI`, `AREA_MN`, `AREA_CV`, `ED`, `LSI`, `SHAPE_MN`, `GYRATE_MN`, `ENN_MN`, `AI`, `CLUMPY`, `COHESION`, `DIVISION`, `MESH`, `SPLIT`, `CPLAND` | The landscape metrics of FRAGSTATS of the similar areas, as landscapemetrics computes them ([Landscape metrics](Landscape-metrics#the-metrics)): the similar pixels as one class in the pixels compared (with data, in the ecoregion of the HFT) without the HFT itself, with the neighbours of the patches of the options and an edge depth of 1 pixel. Those relative to the landscape (PLAND, PD, LPI, MESH, DIVISION, SPLIT) are extreme with a whole ecoregion; AREA_MN, ENN_MN, SHAPE_MN, AI and COHESION do not depend on its size |
 | `Status` | `ok`; `few_pixels` (computed with fewer than 3 pixels per variable); `too_few_pixels` (not computed); `no_reference_similarity` (no HFT pixel above 0); `no_similar` (no similar pixel) |
 | `<variable>_pamin`, `_pamax`, `_pamean` | Minimum, maximum and mean of each variable in the pixels of the HFT (ecoregion scale) |
 
